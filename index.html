@@ -346,6 +346,30 @@ button.lvl-mini{flex-direction:row;align-items:center;gap:14px;width:100%;text-a
 .logout-b{align-self:center}
 @media (min-width:600px){.qic{width:62px;height:62px}.qlab{font-size:13px}.bn{font-size:12px}}
 @media (max-width:359px){.qgrid{gap:14px 4px}.qic{width:48px;height:48px}.qlab{font-size:10.5px}}
+
+/* Как добраться */
+.loc-card{display:flex;flex-direction:column;gap:12px}
+.loc-head{display:flex;align-items:center;gap:12px}
+.loc-pin{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#713E4B;color:var(--pink)}
+.loc-pin svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.loc-pin.sm{width:34px;height:34px}.loc-pin.sm svg{width:18px;height:18px}
+.loc-ad{display:flex;flex-direction:column;min-width:0}.loc-ad b{font-size:17px}.loc-ad small{font-size:14px;overflow-wrap:anywhere}
+a.pink-cta{text-decoration:none}
+.linkbtn{display:flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;color:var(--pink);font-weight:600;padding:6px;font-size:15px}
+.linkbtn svg,.ghost-btn svg,.pink-cta svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ghost-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:transparent;border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--pink);font-weight:600;font-size:14px;text-decoration:none;text-align:center}
+.loc-media{display:block;width:100%;border:0;border-radius:14px;background:#000;margin:6px 0;max-height:72vh}
+iframe.loc-media,div.loc-media{aspect-ratio:16/9;overflow:hidden}div.loc-media iframe{width:100%;height:100%;border:0}
+video.loc-media{aspect-ratio:auto;min-height:180px}
+.loc-photo{object-fit:cover;background:var(--surface)}
+.loc-info .sec-h{display:flex;align-items:center;gap:8px}.ic-s{width:18px;height:18px;fill:none;stroke:var(--pink);stroke-width:1.7}
+.loc-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.loc-txt{margin:8px 0 0;line-height:1.5;overflow-wrap:anywhere}
+.loc-park{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.loc-contact{display:flex;flex-direction:column;gap:10px}
+.bk-loc{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.bk-loc-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:359px){.bk-loc-btns{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -659,10 +683,15 @@ const IC={
   medal:'<circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-3 5 3-1.5-7.5"/>',
   spark:'<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8L11 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>',
   bell:'<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 21a2 2 0 0 0 4 0"/>',
-  msg:'<path d="M4 5h16v11H9l-5 4V5z"/>'
+  msg:'<path d="M4 5h16v11H9l-5 4V5z"/>',
+  pin:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  route:'<path d="M4 11l16-7-7 16-2-7-7-2z"/>',
+  play:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>'
 };
 const ico=(p,cls)=>`<svg ${cls?`class="${cls}" `:''}viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-const SCREEN_TITLE={rewards:'qRewards',status:'qStatus',visits:'qVisits',milestones:'qMilestones',missions:'qMissions',invite:'qInvite',notifications:'qNotify',help:'qHelp',profile:'nvProfile'};
+const SCREEN_TITLE={rewards:'qRewards',status:'qStatus',visits:'qVisits',milestones:'qMilestones',missions:'qMissions',invite:'qInvite',notifications:'qNotify',help:'qHelp',profile:'nvProfile',find:'locTitle'};
 const curScreen=()=>(rec&&SCREEN_TITLE[screen])?screen:null;
 const scrollNow=()=>document.body.classList.contains('lock')?lockY:(window.scrollY||0);
 
@@ -740,7 +769,7 @@ function bookingHome(){
 }
 function quickGrid(){
   const g=glamOn(), w=rec.rw;
-  const items=[w&&['rewards',I.gift,'qRewards'],g&&['status',IC.crown,'qStatus'],['visits',I.cal,'qVisits'],w&&['milestones',IC.medal,'qMilestones'],['missions',IC.spark,'qMissions'],(w&&rec.ref)&&['invite',I.users,'qInvite'],['notifications',IC.bell,'qNotify'],['help',IC.msg,'qHelp']].filter(Boolean);
+  const items=[w&&['rewards',I.gift,'qRewards'],g&&['status',IC.crown,'qStatus'],['visits',I.cal,'qVisits'],w&&['milestones',IC.medal,'qMilestones'],['missions',IC.spark,'qMissions'],(w&&rec.ref)&&['invite',I.users,'qInvite'],locOn()&&['find',IC.pin,'qFind'],['help',IC.msg,'qHelp']].filter(Boolean);
   return `<nav class="qgrid" aria-label="Menu">${items.map(([k,ic,lab])=>`<button class="qitem" data-go="${k}"><span class="qic">${ico(ic)}${(k==='visits'&&notices().length)?'<span class="dot" aria-hidden="true"></span>':''}</span><span class="qlab">${esc(t(lab))}</span></button>`).join('')}</nav>`;
 }
 const GIRLS=[{name:'girl1Name',role:'girl1Role',handle:'beauty_garage_tln',url:'https://www.instagram.com/beauty_garage_tln/'},{name:'girl2Name',role:'girl2Role',handle:'olya.fren',url:'https://www.instagram.com/olya.fren/'}];
@@ -807,7 +836,7 @@ function visitsScreen(){
     return `<div class="bk-row"><div class="rowline"><b>${esc(dayLabel(b.ld))}, ${b.lt}–${b.le}</b><span class="pill ${b.status==='pending'?'dash':''}">${esc(b.status==='pending'?t('stPending'):t('stConfirmed'))}</span></div>
       <div class="muted">${esc(svcName(b.service))}</div>
       <div class="actions">${can?`<button data-act="resched" data-id="${b.id}">${esc(t('bResched'))}</button>`:''}<button data-act="cancel" data-id="${b.id}">${esc(t('bCancel'))}</button><button class="ghost" data-act="ics" data-id="${b.id}">${esc(t('bCal'))}</button></div>
-      ${can?'':`<p class="muted small">${esc(t('lateHint',cfg.contact?': '+cfg.contact:''))}</p>`}</div>`; };
+      ${can?'':`<p class="muted small">${esc(t('lateHint',cfg.contact?': '+cfg.contact:''))}</p>`}${bkLoc()}</div>`; };
   const rc=b=>{ const late=b.status==='cancelled_late', dec=b.status==='declined', adm=b.status==='cancelled'&&b.by==='admin';
     const pill=dec?t('stDeclined'):late?t('stLateFee'):adm?t('stCancelledM'):t('stCancelledSelf');
     const txt=dec?t('rcDeclined'):late?(b.fee>0?t('feeNote',dayLabel(b.ld),eur(b.fee)):''):adm?t('rcCancelled'):'';
@@ -852,6 +881,71 @@ function inviteScreen(){
 function notificationsScreen(){
   return `${installPanel()}${pushVisible()?notifyPanel():`<div class="panel"><h2>${esc(t('pnTitle'))}</h2><p class="muted small">${esc(t('pnWhat'))}</p><p class="muted">${esc(t('ntSoon'))}</p></div>`}`;
 }
+/* ---------- Как добраться ---------- */
+const DEFAULT_LOC={on:true,addr:'Pärnu mnt 20a, Tallinn',mapUrl:'',floor:'3',room:'305',
+  entrance:{ru:'Пройди в арку, выбери ⬇️ Beauty Garage на домофоне и нажми #.',en:'Walk through the archway, find Beauty Garage on the intercom and press #.',et:'Mine läbi värava, vali valjuhääldil Beauty Garage ja vajuta #.'},
+  parking:{ru:'Есть парковка сразу за шлагбаумом. Напиши нам, мы откроем шлагбаум.',en:'Parking is right behind the barrier. Message us and we will open it for you.',et:'Parkimine on kohe tõkkepuu taga. Kirjuta meile, avame tõkkepuu.'},
+  extra:{ru:'',en:'',et:''},video:'',photo:'',
+  contacts:[{name:'Beauty Garage',url:'https://www.instagram.com/beauty_garage_tln/'},{name:'Olya Fren',url:'https://www.instagram.com/olya.fren/'}],
+  show:{addr:true,video:true,photo:true,info:true,parking:true,contact:true,booking:true}};
+function locCfg(){
+  const d=JSON.parse(JSON.stringify(DEFAULT_LOC)), s=cfg&&cfg.loc; if(!s||typeof s!=='object') return d;
+  return {...d,...s,entrance:{...d.entrance,...(s.entrance||{})},parking:{...d.parking,...(s.parking||{})},extra:{...d.extra,...(s.extra||{})},show:{...d.show,...(s.show||{})},contacts:Array.isArray(s.contacts)&&s.contacts.length?s.contacts:d.contacts};
+}
+const httpsOk=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||''));
+const loc3=o=>String((o&&(o[lang]||o.ru))||'').trim();
+const mapHref=L=>httpsOk(L.mapUrl)?L.mapUrl:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(L.addr||'');
+const ytId=u=>{ const m=String(u||'').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/); return m?m[1]:null; };
+function locVideo(L){
+  const u=L.video; if(!httpsOk(u)||L.show.video===false) return '';
+  const y=ytId(u);
+  if(y) return `<div class="loc-media"><iframe src="https://www.youtube-nocookie.com/embed/${y}?playsinline=1&rel=0" title="${esc(t('locEntranceT'))}" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+  if(/\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(u)||/\/storage\/v1\/object\/public\/studio\//.test(u)) return `<video class="loc-media" controls playsinline webkit-playsinline preload="metadata" src="${esc(u)}#t=0.1"></video>`;
+  return `<a class="ghost-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ico(IC.play)}<span>${esc(t('locVideoOpen'))}</span></a>`;
+}
+const locPhoto=L=>(L.show.photo!==false&&httpsOk(L.photo))?`<img class="loc-media loc-photo" src="${esc(L.photo)}" alt="" loading="lazy">`:'';
+function locInfoRows(L){
+  if(L.show.info===false&&L.show.parking===false) return '';
+  const rows=[];
+  if(L.show.info!==false){
+    if(L.floor) rows.push(`<div class="loc-row"><span class="muted">${esc(t('locFloor'))}</span><b>${esc(L.floor)}</b></div>`);
+    if(L.room) rows.push(`<div class="loc-row"><span class="muted">${esc(t('locRoom'))}</span><b>${esc(L.room)}</b></div>`);
+    if(loc3(L.entrance)) rows.push(`<p class="loc-txt">${esc(loc3(L.entrance))}</p>`);
+    if(loc3(L.extra)) rows.push(`<p class="loc-txt">${esc(loc3(L.extra))}</p>`);
+  }
+  if(L.show.parking!==false&&loc3(L.parking)) rows.push(`<div class="loc-park"><b>${esc(t('locParking'))}</b><p class="loc-txt">${esc(loc3(L.parking))}</p></div>`);
+  return rows.join('');
+}
+const locHasEntrance=L=>!!(locVideo(L)||locPhoto(L)||locInfoRows(L));
+const locOn=()=>{ if(!cfg) return false; const L=locCfg(); return L.on!==false&&!!((L.show.addr!==false&&L.addr)||locHasEntrance(L)); };
+function findScreen(){
+  const L=locCfg(), parts=[];
+  parts.push(`<p class="muted">${esc(t('locSub'))}</p>`);
+  if(L.show.addr!==false&&L.addr) parts.push(`<div class="panel loc-card"><div class="loc-head"><span class="loc-pin">${ico(IC.pin)}</span><span class="loc-ad"><b>${esc(cfg.studio||'Beauty Garage')}</b><small class="muted">${esc(L.addr)}</small></span></div>
+    <a class="pink-cta" href="${esc(mapHref(L))}" target="_blank" rel="noopener noreferrer">${ico(IC.route)}<span>${esc(t('locRoute'))}</span></a>
+    <button class="linkbtn" type="button" data-loccopy="1">${ico(IC.copy)}<span>${esc(t('locCopy'))}</span></button><span id="locCopied" class="small muted center-t" role="status"></span></div>`);
+  const vid=locVideo(L), ph=locPhoto(L);
+  if(vid||ph) parts.push(`<div class="panel"><h3 class="sec-h">${esc(t('locEntranceT'))}</h3>${vid}${vid&&/<(video|iframe)/.test(vid)?`<p class="muted small">${esc(t('locVideoCap'))}</p>`:''}${ph}</div>`);
+  const info=locInfoRows(L);
+  if(info) parts.push(`<div class="panel loc-info"><h3 class="sec-h">${ico(IC.info,'ic-s')}${esc(t('locInfo'))}</h3>${info}</div>`);
+  const cs=(L.show.contact!==false?L.contacts:[]).filter(c=>c&&c.name&&httpsOk(c.url));
+  if(cs.length) parts.push(`<div class="panel loc-contact">${cs.length===1?`<a class="ghost-btn" href="${esc(cs[0].url)}" target="_blank" rel="noopener noreferrer">${ico(IC.msg)}<span>${esc(t('locContactBtn'))}</span></a>`
+    :`<p class="muted center-t">${esc(t('locContactBtn'))}</p>${cs.map(c=>`<a class="ghost-btn" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${ico(IC.msg)}<span>${esc(t('locWrite',c.name))}</span></a>`).join('')}`}</div>`);
+  return parts.join('');
+}
+function bkLoc(){
+  const L=locCfg(); if(L.on===false||L.show.booking===false||L.show.addr===false||!L.addr) return '';
+  return `<div class="bk-loc"><div class="loc-head"><span class="loc-pin sm">${ico(IC.pin)}</span><span class="loc-ad"><b>${esc(cfg.studio||'Beauty Garage')}</b><small class="muted">${esc(L.addr)}</small></span></div>
+    <div class="bk-loc-btns"><a class="ghost-btn" href="${esc(mapHref(L))}" target="_blank" rel="noopener noreferrer">${ico(IC.route)}<span>${esc(t('bkRoute'))}</span></a>${locHasEntrance(L)?`<button class="ghost-btn" type="button" data-go="find">${ico(IC.play)}<span>${esc(t('bkEntrance'))}</span></button>`:''}</div></div>`;
+}
+/* переход из push-уведомления: ?go=visits */
+let pendingGo=null;
+try{ const q=new URLSearchParams(location.search), g=q.get('go'); if(g){ pendingGo=g; q.delete('go'); const qs=q.toString(); history.replaceState(history.state,'',location.pathname+(qs?'?'+qs:'')+location.hash); } }catch(e){}
+function applyPendingGo(){
+  if(!pendingGo||!rec) return; const s=pendingGo; pendingGo=null; if(!SCREEN_TITLE[s]||s==='profile') return;
+  try{ history.replaceState({bg:1,s:null},''); history.pushState({bg:1,s},''); }catch(e){}
+  screen=s; window.__navAnim=true;
+}
 function helpScreen(){ return `${helpBlock()}<p class="muted small center-t">${esc(t('helpTopics'))}</p>`; }
 function profileScreen(){
   return `<div class="panel"><div class="rowline"><b>@${esc(rec.login)}</b><span class="pill">${esc(rec.n)}</span></div>
@@ -865,10 +959,11 @@ function profileScreen(){
     ${cred&&cred.pin&&cred.pin.length<6?`<p class="muted small">${esc(t('pfPinOld'))}</p>`:''}
     ${profUi.err?`<div class="neg small">${esc(profUi.err)}</div>`:''}${profUi.msg?`<div class="pos small">${esc(profUi.msg)}</div>`:''}
     <button class="primary" id="pfSubmit">${esc(t('pfSave'))}</button></form></div>
+    ${notificationsScreen()}
     <button class="ghost logout-b" data-act="logout">${esc(t('pfLogout'))}</button>`;
 }
 function screenBody(sc){
-  return ({rewards:rewardsScreen,status:statusScreen,visits:visitsScreen,milestones:milestonesScreen,missions:missionsScreen,invite:inviteScreen,notifications:notificationsScreen,help:helpScreen,profile:profileScreen})[sc]();
+  return ({rewards:rewardsScreen,status:statusScreen,visits:visitsScreen,milestones:milestonesScreen,missions:missionsScreen,invite:inviteScreen,notifications:notificationsScreen,help:helpScreen,profile:profileScreen,find:findScreen})[sc]();
 }
 
 /* ---------- отрисовка ---------- */
@@ -878,6 +973,7 @@ function render(){
   if(rec&&rec.mc&&!(sheet&&sheet.type==='newpw')){ sheet={type:'newpw',err:'',busy:false}; lvlup=null; }
   const mo0=document.querySelector('details.more'); if(mo0) window.__moreOpen=mo0.open;
   const sh0=document.querySelector('.sheet'), sTop=sh0?sh0.scrollTop:0, y0=document.body.classList.contains('lock')?lockY:window.scrollY;
+  applyPendingGo();
   const G=cfg.glam, sc=curScreen(), anim=window.__navAnim?' enter':''; window.__navAnim=false;
   const tagline=lang==='en'?(cfg.taglineEn||''):lang==='et'?(cfg.taglineEt||''):(cfg.tagline||'');
   document.title=cfg.studio;
@@ -891,6 +987,7 @@ function render(){
   bindAuth(); bindBooking(); bindPush(); bindRef(); bindWheel();
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   document.querySelectorAll('[data-back]').forEach(b=>b.onclick=goBack);
+  document.querySelectorAll('[data-loccopy]').forEach(b=>b.onclick=async()=>{ const a=locCfg().addr; let ok=false; try{ await navigator.clipboard.writeText(a); ok=true; }catch(e){ try{ const ta=document.createElement('textarea'); ta.value=a; document.body.append(ta); ta.select(); ok=document.execCommand('copy'); ta.remove(); }catch(e2){} } const el=document.getElementById('locCopied'); if(el) el.textContent=ok?t('locCopied'):a; });
   document.querySelectorAll('[data-cpn]').forEach(b=>b.onclick=()=>rwCoupon(+b.dataset.cpn));
   document.querySelectorAll('[data-cpncancel]').forEach(b=>b.onclick=rwCancelCoupon);
   document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{ setLang(b.dataset.lang); render(); if(pushSt.sub) pushRefresh(); });
@@ -1348,7 +1445,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refreshR
 window.addEventListener('focus',refreshRec);
 window.addEventListener('pageshow',refreshRec);
 setInterval(()=>{ if(!document.hidden) refreshRec(); },60000);
-if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.type==='push') refreshRec(); });
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{ if(!e.data) return; if(e.data.type==='push') refreshRec(); if(e.data.type==='nav'){ try{ const g=new URL(e.data.url,location.href).searchParams.get('go'); if(g){ pendingGo=g; if(rec) render(); } }catch(_){} } });
 
 /* ---------- установка (PWA) и push ---------- */
 const isStandalone=()=>{ try{ return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; }catch(e){ return false; } };

@@ -653,12 +653,13 @@ function collectGlam(){
 function render(){
   const y=scrollY, ae=document.activeElement, fid=ae&&ae.id, pos=ae&&ae.selectionStart;
   const inList=view==='list';
-  $app.innerHTML=`<header><h1>Beauty Garage: админка</h1><button class="ghost" id="logout">Выйти</button>${inList?`<div class="tabs" style="width:100%;order:3"><button data-tab="clients" class="${tab==='clients'?'on':''}">Клиентки${S.pwReq&&S.pwReq.length?`<span class="badge">${S.pwReq.length}</span>`:''}</button><button data-tab="bookings" class="${tab==='bookings'?'on':''}">Записи${pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button><button data-tab="schedule" class="${tab==='schedule'?'on':''}">Расписание</button><button data-tab="claims" class="${tab==='claims'?'on':''}">Задания${claimsPending()?`<span class="badge">${claimsPending()}</span>`:''}</button><button data-tab="push" class="${tab==='push'?'on':''}">Уведомления</button><button data-tab="wheel" class="${tab==='wheel'?'on':''}">Колесо</button><button data-tab="settings" class="${tab==='settings'?'on':''}">Условия</button><button data-tab="settle" class="${tab==='settle'?'on':''}">Взаиморасчёты</button><button data-tab="glam" class="${tab==='glam'?'on':''}">Glam Levels</button><button data-tab="texts" class="${tab==='texts'?'on':''}">Тексты</button><button data-tab="data" class="${tab==='data'?'on':''}">Данные</button></div>`:''}</header>`
-   + (view==='detail'&&cur() ? detailView(cur()) : tab==='bookings' ? bookingsView() : tab==='schedule' ? scheduleView() : tab==='push' ? pushView() : tab==='wheel' ? wheelView() : tab==='claims' ? claimsView() : tab==='settings' ? settingsView() : tab==='glam' ? glamView() : tab==='settle' ? settleView() : tab==='texts' ? textsView() : tab==='data' ? dataView() : (view='list',listView()));
+  $app.innerHTML=`<header><h1>Beauty Garage: админка</h1><button class="ghost" id="logout">Выйти</button>${inList?`<div class="tabs" style="width:100%;order:3"><button data-tab="clients" class="${tab==='clients'?'on':''}">Клиентки${S.pwReq&&S.pwReq.length?`<span class="badge">${S.pwReq.length}</span>`:''}</button><button data-tab="bookings" class="${tab==='bookings'?'on':''}">Записи${pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button><button data-tab="schedule" class="${tab==='schedule'?'on':''}">Расписание</button><button data-tab="claims" class="${tab==='claims'?'on':''}">Задания${claimsPending()?`<span class="badge">${claimsPending()}</span>`:''}</button><button data-tab="push" class="${tab==='push'?'on':''}">Уведомления</button><button data-tab="wheel" class="${tab==='wheel'?'on':''}">Колесо</button><button data-tab="loc" class="${tab==='loc'?'on':''}">Как добраться</button><button data-tab="settings" class="${tab==='settings'?'on':''}">Условия</button><button data-tab="settle" class="${tab==='settle'?'on':''}">Взаиморасчёты</button><button data-tab="glam" class="${tab==='glam'?'on':''}">Glam Levels</button><button data-tab="texts" class="${tab==='texts'?'on':''}">Тексты</button><button data-tab="data" class="${tab==='data'?'on':''}">Данные</button></div>`:''}</header>`
+   + (view==='detail'&&cur() ? detailView(cur()) : tab==='bookings' ? bookingsView() : tab==='schedule' ? scheduleView() : tab==='push' ? pushView() : tab==='wheel' ? wheelView() : tab==='claims' ? claimsView() : tab==='loc' ? locView() : tab==='settings' ? settingsView() : tab==='glam' ? glamView() : tab==='settle' ? settleView() : tab==='texts' ? textsView() : tab==='data' ? dataView() : (view='list',listView()));
   accordionize(); bind(); scrollTo(0,y);
   if(fid){ const e=document.getElementById(fid); if(e){ e.focus(); try{e.setSelectionRange(pos,pos)}catch(_){} } }
 }
 function bind(){
+  bindLoc();
   document.querySelectorAll('[data-gphoto]').forEach(inp=>inp.onchange=()=>setGirlPhoto(+inp.dataset.gphoto,inp.files&&inp.files[0]));
   document.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{ const g=(S.cfg.girls||[]).map(x=>({...x})); while(g.length<2) g.push({photo:''}); g[+b.dataset.gdel]={photo:''}; saveGirls(g); toast('Фото убрано'); });
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab; if(tab!=='settings') draft=null; if(tab!=='glam') gdraft=null; if(tab!=='schedule') S.schedDraft=null; if(tab==='bookings'||tab==='schedule') view='list'; if(tab==='settle') loadSettle(); if(tab==='wheel') loadWheel(); if(tab==='claims') loadClaims(); render();});
@@ -941,12 +942,102 @@ async function setGirlPhoto(i,file){
   const url=await cropPhoto(im,320); if(!url) return;
   const g=(S.cfg.girls||[]).map(x=>({...x})); while(g.length<2) g.push({photo:''}); g[i]={photo:url}; saveGirls(g); toast('Фото сохранено');
 }
+/* ---------- Как добраться (Studio Location) ---------- */
+const DEFAULT_LOC={on:true,addr:'Pärnu mnt 20a, Tallinn',mapUrl:'',floor:'3',room:'305',
+  entrance:{ru:'Пройди в арку, выбери ⬇️ Beauty Garage на домофоне и нажми #.',en:'Walk through the archway, find Beauty Garage on the intercom and press #.',et:'Mine läbi värava, vali valjuhääldil Beauty Garage ja vajuta #.'},
+  parking:{ru:'Есть парковка сразу за шлагбаумом. Напиши нам, мы откроем шлагбаум.',en:'Parking is right behind the barrier. Message us and we will open it for you.',et:'Parkimine on kohe tõkkepuu taga. Kirjuta meile, avame tõkkepuu.'},
+  extra:{ru:'',en:'',et:''},video:'',photo:'',
+  contacts:[{name:'Beauty Garage',url:'https://www.instagram.com/beauty_garage_tln/'},{name:'Olya Fren',url:'https://www.instagram.com/olya.fren/'}],
+  show:{addr:true,video:true,photo:true,info:true,parking:true,contact:true,booking:true}};
+const locOf=()=>{ const d=JSON.parse(JSON.stringify(DEFAULT_LOC)), s=S.cfg.loc; if(!s) return d; return {...d,...s,entrance:{...d.entrance,...(s.entrance||{})},parking:{...d.parking,...(s.parking||{})},extra:{...d.extra,...(s.extra||{})},show:{...d.show,...(s.show||{})},contacts:(s.contacts&&s.contacts.length?s.contacts:d.contacts)}; };
+function locView(){
+  const L=locOf(), ck=k=>`<label class="check"><input type="checkbox" data-lshow="${k}" ${L.show[k]?'checked':''}> `;
+  const tri=(id,label,v)=>`<div class="grid"><label>${label} (RU)<textarea id="${id}Ru">${esc(v.ru||'')}</textarea></label><label>${label} (EN)<textarea id="${id}En">${esc(v.en||'')}</textarea></label><label>${label} (ET)<textarea id="${id}Et">${esc(v.et||'')}</textarea></label></div>`;
+  return `<div style="display:flex;flex-direction:column;gap:16px">
+  <div class="panel"><h2>Как добраться</h2>
+    <label class="check"><input type="checkbox" id="lOn" ${L.on?'checked':''}> Показывать клиенткам раздел «Как добраться»</label>
+    <p class="muted small">Пустые поля клиентки не видят. Блоки можно включать и выключать галочками. Изменения применяются у клиенток сразу после «Сохранить».</p></div>
+  <div class="panel"><h2>Адрес и маршрут</h2>
+    <div class="grid"><label>Адрес студии<input id="lAddr" value="${esc(L.addr)}"></label>
+    <label>Ссылка Google Maps (необязательно, иначе строится по адресу)<input id="lMap" value="${esc(L.mapUrl)}" placeholder="https://maps.app.goo.gl/..."></label>
+    <label>Этаж<input id="lFloor" value="${esc(L.floor)}"></label><label>Кабинет / помещение<input id="lRoom" value="${esc(L.room)}"></label></div>
+    ${ck('addr')}Показывать адрес и кнопки маршрута</label>${ck('booking')}Показывать адрес в карточке предстоящей записи</label></div>
+  <div class="panel"><h2>Как найти вход и парковка</h2>
+    ${tri('lEnt','Как пройти (домофон, арка)',L.entrance)}
+    ${tri('lPark','Парковка',L.parking)}
+    ${tri('lExtra','Дополнительные инструкции',L.extra)}
+    ${ck('info')}Показывать «Полезную информацию» (этаж, кабинет, как пройти, доп. инструкции)</label>${ck('parking')}Показывать парковку</label></div>
+  <div class="panel"><h2>Видеоинструкция</h2>
+    ${L.video?`<video src="${esc(L.video)}" controls playsinline preload="metadata" style="max-width:260px;border-radius:12px"></video>`:'<p class="muted small">Видео пока нет.</p>'}
+    <label>Загрузить видео (MP4, до 50 МБ)<input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" id="lVideoFile"></label>
+    <label>или ссылка на видео (YouTube или прямая ссылка на файл)<input id="lVideoUrl" value="${esc(L.video)}" placeholder="https://..."></label>
+    ${L.video?'<button type="button" class="ghost" id="lVideoDel">Убрать видео</button>':''}
+    <p class="muted small">Для всех телефонов лучше MP4 (H.264). Видео с iPhone в формате MOV может не открыться на Android. Если видео тяжелее 50 МБ, сожми его или выложи на YouTube и вставь ссылку.</p>
+    ${ck('video')}Показывать видео</label></div>
+  <div class="panel"><h2>Фото входа</h2>
+    ${L.photo?`<img src="${esc(L.photo)}" alt="" style="max-width:200px;border-radius:12px">`:'<p class="muted small">Фото пока нет.</p>'}
+    <label>Загрузить фото (можно выбрать нужный кусок)<input type="file" accept="image/*,.heic,.heif" id="lPhotoFile"></label>
+    ${L.photo?'<button type="button" class="ghost" id="lPhotoDel">Убрать фото</button>':''}
+    ${ck('photo')}Показывать фото</label></div>
+  <div class="panel"><h2>Связь с мастерами (Instagram)</h2>
+    ${L.contacts.slice(0,2).map((c,i)=>`<div class="grid"><label>Имя<input data-lc="${i}" data-f="name" value="${esc(c.name)}"></label><label>Ссылка на Instagram<input data-lc="${i}" data-f="url" value="${esc(c.url)}"></label></div>`).join('')}
+    ${ck('contact')}Показывать кнопку «Не можешь нас найти? Напиши нам»</label></div>
+  <button class="primary" id="lSave" style="align-self:flex-start">Сохранить «Как добраться»</button></div>`;
+}
+const okUrl=u=>!u||/^https:\/\/[^\s"'<>]+$/i.test(u);
+function collectLoc(){
+  const v=id=>($('#'+id)?$('#'+id).value.trim():'');
+  const L=locOf();
+  L.on=$('#lOn').checked; L.addr=v('lAddr'); L.mapUrl=v('lMap'); L.floor=v('lFloor'); L.room=v('lRoom');
+  L.entrance={ru:v('lEntRu'),en:v('lEntEn'),et:v('lEntEt')}; L.parking={ru:v('lParkRu'),en:v('lParkEn'),et:v('lParkEt')}; L.extra={ru:v('lExtraRu'),en:v('lExtraEn'),et:v('lExtraEt')};
+  if($('#lVideoUrl')) L.video=v('lVideoUrl');
+  document.querySelectorAll('[data-lshow]').forEach(el=>{ L.show[el.dataset.lshow]=el.checked; });
+  document.querySelectorAll('[data-lc]').forEach(el=>{ const c=L.contacts[+el.dataset.lc]; if(c) c[el.dataset.f]=el.value.trim(); });
+  return L;
+}
+function saveLoc(L,msg){
+  if(!okUrl(L.mapUrl)||!okUrl(L.video)||L.contacts.some(c=>!okUrl(c.url))){ toast('Ссылки должны начинаться с https://'); return false; }
+  S.cfg={...S.cfg,loc:L}; if(draft) draft.loc=L; persist(); toast(msg||'Сохранено'); render(); return true;
+}
+const locPath=u=>{ const m=String(u||'').match(/\/storage\/v1\/object\/public\/studio\/([^?#]+)/); return m?decodeURIComponent(m[1]):null; };
+async function locUpload(kind,blob,name,type){
+  if(!sb){ toast('Нет подключения к базе'); return null; }
+  const ext=(String(name||'').match(/\.([a-z0-9]+)$/i)||[,kind==='photo'?'jpg':'mp4'])[1].toLowerCase();
+  const path=`${kind}-${Date.now()}.${ext}`;
+  const { error }=await sb.storage.from('studio').upload(path,blob,{contentType:type,cacheControl:'31536000',upsert:false});
+  if(error){ toast('Не удалось загрузить: '+(error.message||error)+'. Выполнен ли migration-studio.sql?'); return null; }
+  return sb.storage.from('studio').getPublicUrl(path).data.publicUrl;
+}
+async function locDropOld(url){ const p=locPath(url); if(p&&sb){ try{ await sb.storage.from('studio').remove([p]); }catch(_){} } }
+function bindLoc(){
+  if(!$('#lSave')) return;
+  $('#lSave').onclick=()=>saveLoc(collectLoc(),'«Как добраться» сохранено');
+  const vf=$('#lVideoFile'); if(vf) vf.onchange=async()=>{
+    const f=vf.files&&vf.files[0]; if(!f) return;
+    if(f.size>50*1024*1024){ toast('Видео больше 50 МБ. Сожми его или вставь ссылку на YouTube'); vf.value=''; return; }
+    const type=f.type||(/\.mov$/i.test(f.name)?'video/quicktime':/\.webm$/i.test(f.name)?'video/webm':'video/mp4');
+    if(!/^video\//.test(type)){ toast('Нужен видеофайл'); return; }
+    const L=collectLoc(); toast('Загружаю видео, это может занять минуту…');
+    const url=await locUpload('video',f,f.name,type); if(!url) return;
+    const old=L.video; L.video=url; if(saveLoc(L,'Видео загружено')) locDropOld(old);
+  };
+  const vd=$('#lVideoDel'); if(vd) vd.onclick=()=>{ const L=collectLoc(), old=L.video; L.video=''; if(saveLoc(L,'Видео убрано')) locDropOld(old); };
+  const pf=$('#lPhotoFile'); if(pf) pf.onchange=async()=>{
+    const f=pf.files&&pf.files[0]; if(!f) return;
+    let im; try{ toast('Открываю фото…'); im=await readPhoto(f); }catch(e){ toast('Не удалось открыть фото. Попробуй JPG или PNG'); return; }
+    const data=await cropPhoto(im,900); if(!data) return;
+    const L=collectLoc(); toast('Загружаю фото…');
+    const blob=await (await fetch(data)).blob(); const url=await locUpload('photo',blob,'p.jpg','image/jpeg'); if(!url) return;
+    const old=L.photo; L.photo=url; if(saveLoc(L,'Фото сохранено')) locDropOld(old);
+  };
+  const pd=$('#lPhotoDel'); if(pd) pd.onclick=()=>{ const L=collectLoc(), old=L.photo; L.photo=''; if(saveLoc(L,'Фото убрано')) locDropOld(old); };
+}
 function saveCfg(e){
   e.preventDefault(); collectCfg();
   const ms=draft.rewards.milestones; if(ms.some(m=>!(m.n>=1))||new Set(ms.map(m=>m.n)).size!==ms.length){ toast('Milestones: число визитов должно быть уникальным'); return; }
   if(draft.rewards.coupons.some(x=>x>draft.rewards.maxPerVisit)){ toast('Купон не может быть больше максимума за визит'); return; }
   draft.rewards.milestones=ms.slice().sort((a,b)=>a.n-b.n);
-  S.cfg={...draft,girls:S.cfg.girls,wheel:S.cfg.wheel,glam:S.cfg.glam,booking:S.cfg.booking,push:S.cfg.push,texts:S.cfg.texts,svcNames:S.cfg.svcNames}; draft=null; persist(); toast('Условия сохранены'); render();
+  S.cfg={...draft,loc:S.cfg.loc,girls:S.cfg.girls,wheel:S.cfg.wheel,glam:S.cfg.glam,booking:S.cfg.booking,push:S.cfg.push,texts:S.cfg.texts,svcNames:S.cfg.svcNames}; draft=null; persist(); toast('Условия сохранены'); render();
 }
 function saveGlam(e){
   e.preventDefault(); collectGlam();

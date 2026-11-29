@@ -47,7 +47,7 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const target = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) { if ('focus' in c) { return c.focus(); } }
+    for (const c of list) { if ('focus' in c) { try { c.postMessage({ type: 'nav', url: target }); } catch (_) { /* ignore */ } return c.focus(); } }
     return self.clients.openWindow(target);
   }));
 });
