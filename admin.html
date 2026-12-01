@@ -194,13 +194,17 @@ h1,.it{font-style:normal}
 .daily-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center}
 @media (max-width:640px){.daily-row{grid-template-columns:1fr}}
 .wrow{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.stat{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}.stat b{font-size:24px}.stat span{font-size:12px;color:var(--muted)}.stat.warn{border-color:#c0392b}
+.wbars{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:6px 0}.wb{display:flex;flex-direction:column;align-items:center;gap:4px}.wb .cols{display:flex;align-items:flex-end;gap:2px;height:64px}.wb i{display:block;width:10px;background:var(--pink);border-radius:3px 3px 0 0;min-height:2px}.wb i.b{background:#713E4B}.wb small{font-size:10px;color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="texts.js?v=20261130"></script>
+<script src="texts.js?v=20261201"></script>
 <script>
 const r2 = n => Math.round(n*100)/100;
 let LOCALE='ru-RU';
@@ -653,16 +657,16 @@ function collectGlam(){
 function render(){
   const y=scrollY, ae=document.activeElement, fid=ae&&ae.id, pos=ae&&ae.selectionStart;
   const inList=view==='list';
-  $app.innerHTML=`<header><h1>Beauty Garage: админка</h1><button class="ghost" id="logout">Выйти</button>${inList?`<div class="tabs" style="width:100%;order:3"><button data-tab="clients" class="${tab==='clients'?'on':''}">Клиентки${S.pwReq&&S.pwReq.length?`<span class="badge">${S.pwReq.length}</span>`:''}</button><button data-tab="bookings" class="${tab==='bookings'?'on':''}">Записи${pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button><button data-tab="schedule" class="${tab==='schedule'?'on':''}">Расписание</button><button data-tab="claims" class="${tab==='claims'?'on':''}">Задания${claimsPending()?`<span class="badge">${claimsPending()}</span>`:''}</button><button data-tab="push" class="${tab==='push'?'on':''}">Уведомления</button><button data-tab="wheel" class="${tab==='wheel'?'on':''}">Колесо</button><button data-tab="loc" class="${tab==='loc'?'on':''}">Как добраться</button><button data-tab="settings" class="${tab==='settings'?'on':''}">Условия</button><button data-tab="settle" class="${tab==='settle'?'on':''}">Взаиморасчёты</button><button data-tab="glam" class="${tab==='glam'?'on':''}">Glam Levels</button><button data-tab="texts" class="${tab==='texts'?'on':''}">Тексты</button><button data-tab="data" class="${tab==='data'?'on':''}">Данные</button></div>`:''}</header>`
-   + (view==='detail'&&cur() ? detailView(cur()) : tab==='bookings' ? bookingsView() : tab==='schedule' ? scheduleView() : tab==='push' ? pushView() : tab==='wheel' ? wheelView() : tab==='claims' ? claimsView() : tab==='loc' ? locView() : tab==='settings' ? settingsView() : tab==='glam' ? glamView() : tab==='settle' ? settleView() : tab==='texts' ? textsView() : tab==='data' ? dataView() : (view='list',listView()));
+  $app.innerHTML=`<header><h1>Beauty Garage: админка</h1><button class="ghost" id="logout">Выйти</button>${inList?`<div class="tabs" style="width:100%;order:3"><button data-tab="clients" class="${tab==='clients'?'on':''}">Клиентки${S.pwReq&&S.pwReq.length?`<span class="badge">${S.pwReq.length}</span>`:''}</button><button data-tab="bookings" class="${tab==='bookings'?'on':''}">Записи${pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button><button data-tab="schedule" class="${tab==='schedule'?'on':''}">Расписание</button><button data-tab="claims" class="${tab==='claims'?'on':''}">Задания${claimsPending()?`<span class="badge">${claimsPending()}</span>`:''}</button><button data-tab="push" class="${tab==='push'?'on':''}">Уведомления</button><button data-tab="wheel" class="${tab==='wheel'?'on':''}">Колесо</button><button data-tab="loc" class="${tab==='loc'?'on':''}">Как добраться</button><button data-tab="stats" class="${tab==='stats'?'on':''}">Статистика</button><button data-tab="launch" class="${tab==='launch'?'on':''}">Запуск</button><button data-tab="settings" class="${tab==='settings'?'on':''}">Условия</button><button data-tab="settle" class="${tab==='settle'?'on':''}">Взаиморасчёты</button><button data-tab="glam" class="${tab==='glam'?'on':''}">Glam Levels</button><button data-tab="texts" class="${tab==='texts'?'on':''}">Тексты</button><button data-tab="data" class="${tab==='data'?'on':''}">Данные</button></div>`:''}</header>`
+   + (view==='detail'&&cur() ? detailView(cur()) : tab==='bookings' ? bookingsView() : tab==='schedule' ? scheduleView() : tab==='push' ? pushView() : tab==='wheel' ? wheelView() : tab==='claims' ? claimsView() : tab==='loc' ? locView() : tab==='stats' ? statsView() : tab==='launch' ? launchView() : tab==='settings' ? settingsView() : tab==='glam' ? glamView() : tab==='settle' ? settleView() : tab==='texts' ? textsView() : tab==='data' ? dataView() : (view='list',listView()));
   accordionize(); bind(); scrollTo(0,y);
   if(fid){ const e=document.getElementById(fid); if(e){ e.focus(); try{e.setSelectionRange(pos,pos)}catch(_){} } }
 }
 function bind(){
-  bindLoc();
+  bindLoc(); bindLaunch();
   document.querySelectorAll('[data-gphoto]').forEach(inp=>inp.onchange=()=>setGirlPhoto(+inp.dataset.gphoto,inp.files&&inp.files[0]));
   document.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{ const g=(S.cfg.girls||[]).map(x=>({...x})); while(g.length<2) g.push({photo:''}); g[+b.dataset.gdel]={photo:''}; saveGirls(g); toast('Фото убрано'); });
-  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab; if(tab!=='settings') draft=null; if(tab!=='glam') gdraft=null; if(tab!=='schedule') S.schedDraft=null; if(tab==='bookings'||tab==='schedule') view='list'; if(tab==='settle') loadSettle(); if(tab==='wheel') loadWheel(); if(tab==='claims') loadClaims(); render();});
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab; if(tab!=='settings') draft=null; if(tab!=='glam') gdraft=null; if(tab!=='schedule') S.schedDraft=null; if(tab==='bookings'||tab==='schedule') view='list'; if(tab==='settle') loadSettle(); if(tab==='wheel') loadWheel(); if(tab==='claims') loadClaims(); if(tab==='stats') loadStats(); render();});
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{openId=b.dataset.open;view='detail';S.vIdem=null;render();scrollTo(0,0);loadRw(openId).then(()=>{ const c=cur(); if(c) checkLevelBonuses(c); });});
   document.querySelectorAll('[data-delact]').forEach(b=>b.onclick=()=>{collectCfg();draft.actions.splice(+b.dataset.delact,1);render();});
   on('#back','click',()=>{view='list';render();});
@@ -872,6 +876,8 @@ async function decideClaim(id,ok){
   const {data,error}=await sb.rpc('admin_decide_claim',{p_id:id,p_approve:ok,p_note:note});
   if(error||!data||data.error){ toast(data&&data.error==='duplicate'?'Такая ссылка уже есть среди активных заявок':rwMsg(error,data)); return; }
   await reloadClient(data.client_id); const c=S.clients.find(x=>x.id===data.client_id); if(c){ try{ await checkLevelBonuses(c); }catch(_){} }
+  const cl=(S.claims&&[...(S.claims.pending||[]),...(S.claims.done||[])].find(x=>x.id===id))||null;
+  if(cl){ try{ await sb.functions.invoke('push',{body:{action:'claim',client:data.client_id,kind:cl.kind,approved:ok,note,claim:id+':'+(ok?1:0)}}); }catch(_){} }
   await loadClaims(true); toast(ok?'Засчитано':'Отклонено'); render();
 }
 function editClient(e){
@@ -942,6 +948,99 @@ async function setGirlPhoto(i,file){
   const url=await cropPhoto(im,320); if(!url) return;
   const g=(S.cfg.girls||[]).map(x=>({...x})); while(g.length<2) g.push({photo:''}); g[i]={photo:url}; saveGirls(g); toast('Фото сохранено');
 }
+/* ---------- Запуск: политика, защита регистрации, залог, отзыв ---------- */
+const depCfg=()=>({eur:+((S.cfg.booking||{}).depositEur)||0});
+const isTattooSvc=n=>/тату|tattoo|tätoo/i.test(String(n||''));
+function depRow(b){
+  if(!(depCfg().eur>0)||!isTattooSvc(b.service)||!['pending','confirmed'].includes(b.status)) return '';
+  return `<div class="small ${b.deposit_paid?'pos':'neg'}">Залог ${eur(depCfg().eur)}: ${b.deposit_paid?'получен':'не получен'} <button class="ghost" data-bkact="${b.deposit_paid?'depoff':'dep'}" data-id="${b.id}">${b.deposit_paid?'Снять отметку':'Отметить полученным'}</button></div>`;
+}
+function launchView(){
+  const P=S.cfg.privacy||{}, C=S.cfg.captcha||{}, B=S.cfg.booking||{}, R=((S.cfg.push||{}).review)||{};
+  const D=(window.GC_PRIVACY||{}), tx=l=>(P.text&&P.text[l])||D[l]||'', dt=B.depositText||{};
+  const ta=(id,l,v,rows)=>`<label>${l}<textarea id="${id}" rows="${rows||6}">${esc(v||'')}</textarea></label>`;
+  return `<div style="display:flex;flex-direction:column;gap:16px">
+  <div class="panel"><h2>Политика конфиденциальности</h2>
+    <p class="muted small">Это типовой черновик для студии красоты в Эстонии. Перед запуском покажи его юристу или специалисту по защите данных. Клиентки видят текст по ссылке при регистрации и в профиле.</p>
+    <div class="grid"><label>Название компании или ИП<input id="pvCompany" value="${esc(P.company||'')}" placeholder="${esc(S.cfg.studio||'Beauty Garage')}"></label>
+      <label>Адрес<input id="pvAddress" value="${esc(P.address||'')}" placeholder="${esc(locOf().addr)}"></label>
+      <label>Email для вопросов о данных<input id="pvEmail" type="email" value="${esc(P.email||'')}" placeholder="hello@..."></label></div>
+    ${ta('pvRu','Текст (RU)',tx('ru'),12)}${ta('pvEn','Text (EN)',tx('en'),12)}${ta('pvEt','Tekst (ET)',tx('et'),12)}
+    <p class="muted small">В тексте работают подстановки {company}, {address}, {email}. Строка с «## » в начале станет заголовком.</p>
+    <button type="button" class="ghost" id="pvReset">Вернуть типовой шаблон</button></div>
+  <div class="panel"><h2>Защита регистрации (Cloudflare Turnstile)</h2>
+    <label class="check"><input type="checkbox" id="cfOn" ${C.on?'checked':''}> Включить проверку при регистрации</label>
+    <label>Site key (публичный ключ)<input id="cfKey" value="${esc(C.siteKey||'')}" placeholder="0x4AAAAAAA..."></label>
+    ${(C.on&&!C.siteKey)?'<div class="hint warn">Проверка включена, но ключ не указан: клиентки не смогут зарегистрироваться.</div>':''}
+    <p class="muted small"><b>Как подключить:</b> 1) dash.cloudflare.com → Turnstile → Add site, режим Managed, домен вашего сайта. 2) Public site key вставь сюда. 3) Secret key добавь в Supabase: Edge Functions → push → Secrets → имя <b>TURNSTILE_SECRET</b>. 4) Выполни migration-launch.sql и задеплой функцию push. Только после этого включай галочку.</p></div>
+  <div class="panel"><h2>Залог на тату</h2>
+    <label>Сумма залога, € (0 — не показывать)<input id="dpEur" type="number" min="0" step="1" value="${+B.depositEur||0}"></label>
+    ${ta('dpRu','Реквизиты и условия (RU)',dt.ru,4)}${ta('dpEn','Details and terms (EN)',dt.en,4)}${ta('dpEt','Rekvisiidid ja tingimused (ET)',dt.et,4)}
+    <p class="muted small">Клиентки видят этот блок в предстоящей записи на тату. Онлайн-оплаты нет: клиентка переводит залог по реквизитам, а ты отмечаешь «Залог получен» в карточке записи (вкладка «Записи»).</p></div>
+  <div class="panel"><h2>Просьба об отзыве</h2>
+    <label class="check"><input type="checkbox" id="rvOn" ${R.on?'checked':''}> Отправлять push с просьбой об отзыве после визита</label>
+    <div class="grid"><label>Ссылка на отзыв (https://…)<input id="rvUrl" value="${esc(R.url||'')}" placeholder="https://g.page/r/..."></label>
+      <label>Через сколько часов после визита<input id="rvHours" type="number" min="1" max="168" value="${+R.hours||24}"></label></div>
+    <p class="muted small">Уходит один раз на визит, не ночью. Текст можно поменять во вкладке «Тексты» → «Тексты уведомлений».</p></div>
+  <button class="primary" id="lnSave" style="align-self:flex-start">Сохранить</button></div>`;
+}
+function bindLaunch(){
+  if(!$('#lnSave')) return;
+  const D=window.GC_PRIVACY||{};
+  $('#pvReset').onclick=()=>{ $('#pvRu').value=D.ru||''; $('#pvEn').value=D.en||''; $('#pvEt').value=D.et||''; toast('Шаблон подставлен, нажми «Сохранить»'); };
+  $('#lnSave').onclick=()=>{
+    const v=id=>$('#'+id).value.trim(), text={};
+    ['ru','en','et'].forEach(l=>{ const x=$('#pv'+l[0].toUpperCase()+l[1]).value.trim(); text[l]=(x===String(D[l]||'').trim())?'':x; });
+    const key=v('cfKey'); if(key&&!/^[0-9A-Za-z_-]{10,60}$/.test(key)){ toast('Site key выглядит неверно'); return; }
+    const url=v('rvUrl'); if(url&&!/^https:\/\/[^\s"'<>]+$/i.test(url)){ toast('Ссылка на отзыв должна начинаться с https://'); return; }
+    if($('#rvOn').checked&&!url){ toast('Укажи ссылку на отзыв или выключи рассылку'); return; }
+    const email=v('pvEmail'); if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast('Email указан неверно'); return; }
+    const eurV=Math.max(0,+$('#dpEur').value||0);
+    S.cfg={...S.cfg,
+      privacy:{company:v('pvCompany'),address:v('pvAddress'),email,text},
+      captcha:{on:$('#cfOn').checked&&!!key,siteKey:key},
+      booking:{...(S.cfg.booking||{}),depositEur:eurV,depositText:{ru:v('dpRu'),en:v('dpEn'),et:v('dpEt')}},
+      push:{...(S.cfg.push||{}),review:{on:$('#rvOn').checked,url,hours:Math.min(168,Math.max(1,Math.floor(+$('#rvHours').value||24)))}}};
+    if($('#cfOn').checked&&!key) toast('Без ключа проверка не включена');
+    persist(); toast('Сохранено'); render();
+  };
+}
+
+/* ---------- Статистика и здоровье пушей ---------- */
+async function loadStats(){
+  S.statsBusy=true; render();
+  try{
+    const [a,b,c]=await Promise.all([sb.rpc('admin_stats'),sb.rpc('admin_push_health'),sb.rpc('admin_waitlist')]);
+    S.stats=a.data&&a.data.ok?a.data:null; S.health=b.data&&b.data.ok?b.data:null; S.waitAdm=c.data&&c.data.ok?c.data.items:[];
+    S.statsErr=(a.error||b.error||c.error)?'Не удалось загрузить: выполнена ли migration-launch.sql?':'';
+  }catch(e){ S.statsErr='Не удалось загрузить данные'; }
+  S.statsBusy=false; render();
+}
+function statsView(){
+  const st=S.stats, hl=S.health;
+  const card=(n,l,cls)=>`<div class="stat ${cls||''}"><b>${n}</b><span>${esc(l)}</span></div>`;
+  const wk=(st&&st.weeks)||[], mx=Math.max(1,...wk.map(x=>Math.max(x.reg,x.bk)));
+  const bk30=st?Object.entries(st.bk30||{}).map(([k,n])=>`${STL[k]||k}: ${n}`).join(', '):'';
+  const cron=(hl&&hl.cron)||[], hasRemind=cron.some(x=>x.job==='glam-push-remind');
+  return `<div style="display:flex;flex-direction:column;gap:16px">
+  <div class="panel"><div class="top" style="display:flex;justify-content:space-between;align-items:center"><h2>Статистика</h2><button type="button" id="stRefresh">${S.statsBusy?'Загружаю…':'Обновить'}</button></div>
+    ${S.statsErr?`<div class="hint warn">${esc(S.statsErr)}</div>`:''}
+    ${st?`<div class="stats">${card(st.clients,'клиенток всего')}${card(st.reg7,'новых за 7 дней')}${card(st.reg30,'новых за 30 дней')}${card(st.active7,'заходили за 7 дней')}${card(st.active30,'заходили за 30 дней')}${card(st.push_clients,'клиенток с пушами')}${card(st.bk_upcoming,'предстоящих записей')}${card(st.bk_pending,'ждут подтверждения',st.bk_pending?'warn':'')}${card(st.dep_wait,'ждут залог',st.dep_wait?'warn':'')}${card(st.wait_active,'в листе ожидания')}</div>
+      <p class="muted small">Записи за 30 дней: ${esc(bk30||'нет')}. «Заходили» считается с момента обновления: у тех, кто ещё не открывал приложение после запуска, отметки пока нет.</p>
+      <div class="eyebrow">Регистрации и записи по неделям</div>
+      <div class="wbars">${wk.map(x=>`<div class="wb"><div class="cols"><i style="height:${Math.round(x.reg/mx*60)}px" title="Регистрации: ${x.reg}"></i><i class="b" style="height:${Math.round(x.bk/mx*60)}px" title="Записи: ${x.bk}"></i></div><small>${esc(x.w)}</small></div>`).join('')}</div>
+      <p class="muted small">Первый столбик: регистрации, второй: новые записи.</p>`:(S.statsBusy?'':'<p class="muted">Нажми «Обновить».</p>')}</div>
+  <div class="panel"><h2>Здоровье пушей</h2>
+    ${hl?`<div class="stats">${card(hl.sent7,'отправлено за 7 дней')}${card(hl.failed7,'не доставлено',hl.failed7?'warn':'')}${card(hl.subs_off,'устройств отключено',hl.subs_off?'warn':'')}${card(hl.subs_warn,'устройств с ошибками',hl.subs_warn?'warn':'')}</div>
+      <p class="small">Последнее напоминание о записи: ${esc(hl.last_booking_reminder||'ещё не было')}</p>
+      ${hasRemind?'':'<div class="hint warn">Не найдена задача glam-push-remind. Без неё напоминания о записи, лист ожидания и просьбы об отзыве не работают. Выполни push-cron.sql в Supabase.</div>'}
+      ${cron.map(x=>`<div class="small ${x.active&&x.status!=='failed'?'':'neg'}">${esc(x.job)} · ${esc(x.schedule)} · последний запуск: ${esc(x.last||'нет')} ${esc(x.status||'')}${x.active?'':' · выключена'}</div>`).join('')||'<p class="muted small">Данные о расписании недоступны.</p>'}
+      ${(hl.failed_list||[]).length?`<div class="eyebrow">Последние ошибки доставки</div>${hl.failed_list.map(x=>`<div class="small">${esc(x.at)} · ${esc(x.name)} · ${esc(x.kind)}</div>`).join('')}`:''}`:'<p class="muted">Нет данных.</p>'}</div>
+  <div class="panel"><h2>Лист ожидания</h2>
+    ${(S.waitAdm||[]).length?`<div class="list-t">${S.waitAdm.map(x=>`<div class="bk"><div class="top"><b>${esc(x.name)}</b> <span class="muted small">@${esc(x.login)}</span><span class="pill ${x.status==='notified'?'':'dash'}">${x.status==='notified'?'уведомлена':'ждёт'}</span></div><div>${esc(x.service)} · ${esc(x.day.split('-').reverse().join('.'))}</div></div>`).join('')}</div>`:'<p class="muted">Пока никто не ждёт.</p>'}
+    <p class="muted small">Как только на выбранную дату появляется свободное время, клиентка получает push (проверка каждые 5 минут).</p></div></div>`;
+}
+
 /* ---------- Как добраться (Studio Location) ---------- */
 const DEFAULT_LOC={on:true,addr:'Pärnu mnt 20a, Tallinn',mapUrl:'',floor:'3',room:'305',
   entrance:{ru:'Пройди в арку, выбери ⬇️ Beauty Garage на домофоне и нажми #.',en:'Walk through the archway, find Beauty Garage on the intercom and press #.',et:'Mine läbi värava, vali valjuhääldil Beauty Garage ja vajuta #.'},
@@ -1010,6 +1109,7 @@ async function locUpload(kind,blob,name,type){
 }
 async function locDropOld(url){ const p=locPath(url); if(p&&sb){ try{ await sb.storage.from('studio').remove([p]); }catch(_){} } }
 function bindLoc(){
+  document.querySelectorAll('#stRefresh').forEach(b=>b.onclick=loadStats);
   if(!$('#lSave')) return;
   $('#lSave').onclick=()=>saveLoc(collectLoc(),'«Как добраться» сохранено');
   const vf=$('#lVideoFile'); if(vf) vf.onchange=async()=>{
@@ -1037,7 +1137,7 @@ function saveCfg(e){
   const ms=draft.rewards.milestones; if(ms.some(m=>!(m.n>=1))||new Set(ms.map(m=>m.n)).size!==ms.length){ toast('Milestones: число визитов должно быть уникальным'); return; }
   if(draft.rewards.coupons.some(x=>x>draft.rewards.maxPerVisit)){ toast('Купон не может быть больше максимума за визит'); return; }
   draft.rewards.milestones=ms.slice().sort((a,b)=>a.n-b.n);
-  S.cfg={...draft,loc:S.cfg.loc,girls:S.cfg.girls,wheel:S.cfg.wheel,glam:S.cfg.glam,booking:S.cfg.booking,push:S.cfg.push,texts:S.cfg.texts,svcNames:S.cfg.svcNames}; draft=null; persist(); toast('Условия сохранены'); render();
+  S.cfg={...draft,loc:S.cfg.loc,privacy:S.cfg.privacy,captcha:S.cfg.captcha,girls:S.cfg.girls,wheel:S.cfg.wheel,glam:S.cfg.glam,booking:S.cfg.booking,push:S.cfg.push,texts:S.cfg.texts,svcNames:S.cfg.svcNames}; draft=null; persist(); toast('Условия сохранены'); render();
 }
 function saveGlam(e){
   e.preventDefault(); collectGlam();
@@ -1130,6 +1230,7 @@ function bkCard(b,pend){
   const fee=+b.fee>0;
   return `<div class="bk"><div class="top"><b>${esc(fmtDT(b.start_at))}–${esc(fmtHM(b.end_at))}</b><span class="pill ${b.status==='pending'?'dash':''}">${esc(STL[b.status]||b.status)}${b.auto?' · авто':''}</span></div>
     <div>${esc(cname(b.client_id))} · ${esc(b.service)} <span class="muted small">· ${esc(bmasters(b).map(mName).join(' + '))}</span></div>${b.note?`<div class="muted small">Комментарий: ${esc(b.note)}</div>`:''}
+    ${depRow(b)}
     ${fee?`<div class="neg small">Штраф ${eur(+b.fee)} <button class="ghost" data-bkact="clearfee" data-id="${b.id}">Снять штраф</button></div>`:''}
     ${pend?`<label>Ответ клиентке (необязательно)<input id="dn-${b.id}" autocomplete="off"></label><div class="actions"><button class="primary" data-bkact="confirm" data-id="${b.id}">Подтвердить</button><button data-bkact="decline" data-id="${b.id}">Отклонить</button></div>`
      :(b.status==='confirmed'?`<div class="actions"><button data-bkact="done" data-id="${b.id}">Состоялась</button><button data-bkact="no_show" data-id="${b.id}">Не пришла</button><button data-bkact="cancel" data-id="${b.id}">Отменить</button></div>`:'')}</div>`;
@@ -1208,6 +1309,8 @@ function bindBook(){
     else if(a==='no_show') bkUpdate(id,{status:'no_show'},'Отмечено');
     else if(a==='cancel') bkUpdate(id,{status:'cancelled'},'Отменено').then(()=>pushBooking(id,'cancelled'));
     else if(a==='clearfee') bkUpdate(id,{fee:0},'Штраф снят');
+    else if(a==='dep') bkUpdate(id,{deposit_paid:true},'Залог отмечен как полученный');
+    else if(a==='depoff') bkUpdate(id,{deposit_paid:false},'Отметка о залоге снята');
     else if(a==='delblock'){ const {error}=await sb.from('blocks').delete().eq('id',id); if(error){ toast('Не удалось'); return; } S.blocks=S.blocks.filter(x=>x.id!==id); render(); } });
   on('#manForm','submit',addManual); on('#blkForm','submit',addBlock);
   on('#schedForm','submit',saveSchedule);
@@ -1307,7 +1410,7 @@ const DEF_DAILY={enabled:true,slots:['11:11','12:12','13:13','14:14','15:15','16
   {ru:'Украшай свою жизнь самостоятельно',en:'Decorate your life yourself',et:'Kaunista oma elu ise'}]};
 const DEF_PUSH={clientUI:false,auto:false,dry:true,daily:DEF_DAILY,quietFrom:'21:00',quietTo:'09:00',remindHours:24,bdayHour:10,midweekDay:1,midweekHour:11,
   rules:{booking:true,birthday:true,expiry:true,level:true,midweek:true},
-  midweekText:{ru:'Midweek Glam: на этой неделе есть свободные окошки в будни ({n}). Выберите время в приложении.',en:'Midweek Glam: there are free weekday slots this week ({n}). Pick a time in the app.',et:'Midweek Glam: sel nädalal on tööpäevadel vabu aegu ({n}). Vali aeg rakenduses.'}};
+  midweekText:{ru:'Midweek Glam: на этой неделе есть свободные окошки в будни ({n}). Выбери время в приложении.',en:'Midweek Glam: there are free weekday slots this week ({n}). Pick a time in the app.',et:'Midweek Glam: sel nädalal on tööpäevadel vabu aegu ({n}). Vali aeg rakenduses.'}};
 function mergePush(p){ p=p||{}; const d=p.daily||{}; return {...DEF_PUSH,...p,daily:{...DEF_DAILY,...d,msgs:(d.msgs&&d.msgs.length)?d.msgs:DEF_DAILY.msgs},rules:{...DEF_PUSH.rules,...(p.rules||{})},midweekText:{...DEF_PUSH.midweekText,...(p.midweekText||{})}}; }
 async function fn(body){
   const {data,error}=await sb.functions.invoke('push',{body});
@@ -1724,7 +1827,7 @@ function dataView(){
   <div class="panel"><h2>Персональные данные (GDPR)</h2>
     <p>Мы храним: имя, ник для входа, телефон (по желанию), день рождения (по желанию), историю визитов и бонусов.</p>
     <p class="muted">По запросу клиентки откройте её карточку: кнопка «Выгрузить данные клиентки» отдаёт всё, что о ней хранится, а «Удалить клиентку навсегда» стирает её записи. Не храните лишнего и не оставляйте старые резервные копии.</p>
-    <p class="muted small">Перед запуском для широкой аудитории стоит добавить политику конфиденциальности и согласие на хранение данных и показать их юристу.</p></div>`;
+    <p class="muted small">Политика конфиденциальности, согласие и удаление аккаунта самой клиенткой уже есть: текст правится во вкладке «Запуск».</p></div>`;
 }
 
 /* ---------- boot ---------- */

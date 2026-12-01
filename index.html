@@ -6,6 +6,12 @@
 <title>Beauty Garage</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2ABC4">
+<meta name="description" content="Beauty Garage: запись, Glam Points и награды / bookings, Glam Points and rewards / broneering, Glam Points ja auhinnad">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Beauty Garage">
+<meta property="og:title" content="Beauty Garage App">
+<meta property="og:description" content="Beauty Garage: запись, Glam Points и награды / bookings, Glam Points and rewards">
+<meta name="twitter:card" content="summary">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Beauty Garage">
@@ -370,13 +376,20 @@ video.loc-media{aspect-ratio:auto;min-height:180px}
 .bk-loc{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
 .bk-loc-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media (max-width:359px){.bk-loc-btns{grid-template-columns:1fr}}
+
+/* запуск: политика, залог, лист ожидания */
+.policy{max-height:60vh;overflow:auto;text-align:left;font-size:14px;line-height:1.5}.policy h4{margin:14px 0 4px;font-size:15px}.policy p{margin:4px 0}
+.dep{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding:12px;border:1px dashed var(--line);border-radius:14px}.dep.ok{border-style:solid}
+.dep-tx{margin:2px 0 0;white-space:pre-line;font-size:14px;line-height:1.45}
+.wl-box{display:flex;flex-direction:column;gap:8px;margin:6px 0;padding:10px 0;border-top:1px solid var(--line)}
+.wl-row{display:flex;gap:8px;align-items:center}.wl-row input{flex:1;min-width:0}.wl-row button{white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"><p class="muted">…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="texts.js?v=20261130"></script>
+<script src="texts.js?v=20261201"></script>
 <script>
 const r2 = n => Math.round(n*100)/100;
 let LOCALE='ru-RU';
@@ -659,7 +672,7 @@ async function saveNewPw(){
   if(!pwOk(v)){ sheet.err=tk('e_bad_pin'); render(); return; }
   sheet.busy=true; sheet.err=''; render();
   try{ const d=await rpc('client_set_password',{p_login:cred.login,p_pin:cred.pin,p_new:v});
-    if(d&&!d.error){ rec=d; cred={login:d.login,pin:v}; saveCred(); sheet=null; checkLevelUp(); autoWheel(); }
+    if(d&&!d.error){ rec=d; cred={login:d.login,pin:v}; saveCred(); await secureCred(); sheet=null; checkLevelUp(); autoWheel(); }
     else { sheet.busy=false; sheet.err=errMsg((d&&d.error)||'other'); } }
   catch(e){ sheet.busy=false; sheet.err=tk('e_net'); }
   render();
@@ -696,6 +709,7 @@ function go(s){
     else history.pushState({bg:1,s:screen},'');
   }catch(e){}
   render(); window.scrollTo(0,0);
+  if(screen==='visits'&&typeof loadWaitlist==='function') loadWaitlist();
 }
 function goBack(){
   try{ if(history.state&&history.state.bg&&history.state.s){ history.back(); return; } }catch(e){}
@@ -819,6 +833,13 @@ function statusScreen(){
     <div class="panel"><h3 class="sec-h">${esc(t('stKeep'))}</h3><div class="rules-sec" style="margin:0"><ul>
       ${[t('gr1'),t('gr2',G.remindDays,G.warnDays,G.downDays,L[0].name),t('gr3',G.recoverDays)].concat(gc.level>0?[t('recover',eur(l.recoverAmount),G.recoverDays)]:[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
 }
+const isTattooSvc=n=>/тату|tattoo|tätoo/i.test(String(n||''));
+function depBlock(b){
+  const D=+(BK().depositEur)||0; if(!(D>0)||!isTattooSvc(b.service)) return '';
+  const tx=(BK().depositText&&(BK().depositText[lang]||BK().depositText.ru))||'';
+  return `<div class="dep ${b.dep?'ok':''}"><div class="rowline"><b>${esc(t('depTitle'))}</b><span class="pill ${b.dep?'':'dash'}">${esc(b.dep?t('depPaid'):t('depWait'))}</span></div>
+    <span class="muted">${esc(t('depAmt',eur(D)))}</span>${(!b.dep&&tx)?`<p class="dep-tx">${esc(tx)}</p>`:''}</div>`;
+}
 function visitsScreen(){
   const now=Date.now(), ch=(+BK().cancelHours||24)*3600000, all=rec.bookings||[], MAXA=+BK().maxActive||5;
   const up=all.filter(b=>(b.status==='pending'||b.status==='confirmed')&&b.end>now).sort((a,b)=>a.start-b.start);
@@ -827,7 +848,7 @@ function visitsScreen(){
     return `<div class="bk-row"><div class="rowline"><b>${esc(dayLabel(b.ld))}, ${b.lt}–${b.le}</b><span class="pill ${b.status==='pending'?'dash':''}">${esc(b.status==='pending'?t('stPending'):t('stConfirmed'))}</span></div>
       <div class="muted">${esc(svcName(b.service))}</div>
       <div class="actions">${can?`<button data-act="resched" data-id="${b.id}">${esc(t('bResched'))}</button>`:''}<button data-act="cancel" data-id="${b.id}">${esc(t('bCancel'))}</button><button class="ghost" data-act="ics" data-id="${b.id}">${esc(t('bCal'))}</button></div>
-      ${can?'':`<p class="muted small">${esc(t('lateHint',cfg.contact?': '+cfg.contact:''))}</p>`}${bkLoc()}</div>`; };
+      ${can?'':`<p class="muted small">${esc(t('lateHint',cfg.contact?': '+cfg.contact:''))}</p>`}${depBlock(b)}${bkLoc()}</div>`; };
   const rc=b=>{ const late=b.status==='cancelled_late', dec=b.status==='declined', adm=b.status==='cancelled'&&b.by==='admin';
     const pill=dec?t('stDeclined'):late?t('stLateFee'):adm?t('stCancelledM'):t('stCancelledSelf');
     const txt=dec?t('rcDeclined'):late?(b.fee>0?t('feeNote',dayLabel(b.ld),eur(b.fee)):''):adm?t('rcCancelled'):'';
@@ -838,6 +859,7 @@ function visitsScreen(){
   return `${bookingOn()?`<button class="pink-cta" data-act="book">${ico(I.cal)}<span>${esc(t('bookCta'))}</span></button>`:''}
     <div class="panel"><h3 class="sec-h">${esc(t('visUpcoming'))}${notices().length?'<span class="dot" aria-hidden="true"></span>':''}</h3>
       ${up.length?`<p class="muted small">${esc(t('bkCount',up.length,MAXA))}</p>${shown.map(row).join('')}${up.length>LIM?`<button class="ghost" data-act="bkall">${esc(showAllBk?t('bkShowLess'):t('bkShowAll',up.length))}</button>`:''}`:`<p class="muted">${esc(t('noBookings'))}</p>`}</div>
+    ${waitPanel()}
     <div class="panel"><h3 class="sec-h">${esc(t('hTitle'))}</h3>${hv.length?`<div class="visit-list">${hv.map(e=>`<div><span>${esc(e.service||t('visit'))}<br><span class="muted small">${fmtDate(e.ts)}</span></span><b class="num">${eur(e.amount)}</b></div>`).join('')}</div>`:`<p class="muted">${esc(t('hEmpty'))}</p>`}</div>
     ${recent.length?`<div class="panel"><h3 class="sec-h">${esc(t('visCancelled'))}</h3>${recent.map(rc).join('')}</div>`:''}`;
 }
@@ -871,6 +893,14 @@ function inviteScreen(){
 }
 function notificationsScreen(){
   return `${installPanel()}${pushVisible()?notifyPanel():`<div class="panel"><h2>${esc(t('pnTitle'))}</h2><p class="muted small">${esc(t('pnWhat'))}</p><p class="muted">${esc(t('ntSoon'))}</p></div>`}`;
+}
+/* политика конфиденциальности: текст по умолчанию лежит в texts.js (GC_PRIVACY), в админке его можно заменить */
+function privacyHtml(){
+  const P=cfg.privacy||{}, ov=P.text&&String(P.text[lang]||'').trim();
+  const L=(typeof locCfg==='function')?locCfg():{};
+  const val={company:P.company||cfg.studio||'Beauty Garage',address:P.address||L.addr||'',email:P.email||cfg.contact||''};
+  const raw=ov||((window.GC_PRIVACY&&(window.GC_PRIVACY[lang]||window.GC_PRIVACY.ru))||'');
+  return raw.replace(/\{(company|address|email)\}/g,(m,k)=>val[k]).split(/\n{2,}/).map(par=>{ par=par.trim(); if(!par) return ''; if(par.startsWith('## ')) return `<h4>${esc(par.slice(3))}</h4>`; return `<p>${esc(par).replace(/\n/g,'<br>')}</p>`; }).join('');
 }
 /* ---------- Как добраться ---------- */
 const DEFAULT_LOC={on:true,addr:'Pärnu mnt 20a, Tallinn',mapUrl:'',floor:'3',room:'305',
@@ -951,6 +981,9 @@ function profileScreen(){
     ${profUi.err?`<div class="neg small">${esc(profUi.err)}</div>`:''}${profUi.msg?`<div class="pos small">${esc(profUi.msg)}</div>`:''}
     <button class="primary" id="pfSubmit">${esc(t('pfSave'))}</button></form></div>
     ${notificationsScreen()}
+    <div class="panel"><button class="link" type="button" data-priv="1">${esc(t('privLink'))}</button>
+      <h3 class="sec-h" style="margin-top:14px">${esc(t('delTitle'))}</h3><p class="muted small">${esc(t('delSub'))}</p>
+      <button class="ghost" type="button" data-act="delacct">${esc(t('delBtn'))}</button></div>
     <button class="ghost logout-b" data-act="logout">${esc(t('pfLogout'))}</button>`;
 }
 function screenBody(sc){
@@ -970,7 +1003,7 @@ function render(){
   document.title=cfg.studio;
   const draft=(PREVIEW&&!G.enabled)?`<div class="hint warn">${esc(t('draft'))}</div>`:'';
   let body;
-  if(!rec) body=`${topbar()}<header><div><h1>${esc(cfg.studio)}</h1>${tagline?`<p class="muted">${esc(tagline)}</p>`:''}</div></header>${draft}${accountBlock()}${installPanel()}${girlsBlock()}${howBlock()}`;
+  if(!rec) body=`${topbar()}<header><div><h1>${esc(cfg.studio)}</h1>${tagline?`<p class="muted">${esc(tagline)}</p>`:''}</div></header>${draft}${accountBlock()}${installPanel()}${girlsBlock()}${howBlock()}<p class="center-t"><button class="link" type="button" data-priv="1">${esc(t('privLink'))}</button></p>`;
   else if(sc) body=`${screenHead(t(SCREEN_TITLE[sc]))}${draft}<div class="screen${anim}">${screenBody(sc)}</div>${bottomNav()}`;
   else body=`<div class="home${anim}">${draft}${homeScreen()}</div>${bottomNav()}`;
   app.innerHTML=body+sheetHtml();
@@ -1004,6 +1037,13 @@ function sheetHtml(){
   const G=cfg.glam,L=G.levels;
   const wrap=shell;
   const closeBtn=`<button class="primary" data-close="1" id="sheetClose">${esc(t('close'))}</button>`;
+  if(sheet&&sheet.type==='privacy'){
+    return shell(`<h3>${esc(t('privTitle'))}</h3><div class="policy">${privacyHtml()}</div><button class="primary" data-close="1" id="sheetClose">${esc(t('close'))}</button>`);
+  }
+  if(sheet&&sheet.type==='delacct'){
+    return shell(`<h3>${esc(t('delTitle'))}</h3><p>${esc(t('delConfirm'))}</p>${sheet.err?`<div class="neg small">${esc(sheet.err)}</div>`:''}
+      <div class="actions"><button data-del="keep">${esc(t('delKeep'))}</button><button class="primary neg-btn" data-del="do" ${sheet.busy?'disabled':''}>${esc(sheet.busy?t('wait'):t('delConfirmBtn'))}</button></div>`);
+  }
   if(sheet&&sheet.type==='forgot'){
     if(sheet.done) return shell(`<h3>${esc(t('fgDoneTitle'))}</h3><p>${esc(t('fgDone'))}</p>${helpLinks()}<button class="primary" data-close="1" id="sheetClose">${esc(t('close'))}</button>`);
     return shell(`<h3>${esc(t('fgTitle'))}</h3><p class="muted small">${esc(t('fgText'))}</p>
@@ -1089,7 +1129,9 @@ function accountBlock(){
         <div id="aRefMsg" class="small muted"></div>
         <label class="check"><input type="checkbox" id="aMkt" disabled><span>${esc(t('marketing'))}</span></label>
         <div id="aMktHint" class="muted small"></div>
-        <label class="check"><input type="checkbox" id="aConsent"><span>${esc(t('consent'))}</span></label>`:''}
+        <label class="check"><input type="checkbox" id="aConsent"><span>${esc(t('consent'))}</span></label>
+        <button class="link" type="button" data-priv="1" style="align-self:flex-start">${esc(t('privLink'))}</button>`:''}
+      ${(reg&&capNeeded())?'<div id="cfTurnstile" style="min-height:65px"></div>':''}
       <button class="primary" id="aSubmit" ${(busy||reg)?'disabled':''}>${esc(busy?t('wait'):(reg?t('btnRegister'):t('btnLogin')))}</button>
       ${authErr?`<div class="neg small">${esc(authErr)}</div>`:''}
       ${reg?'':`<button class="link" type="button" id="fgOpen" style="align-self:flex-start">${esc(t('forgotLink'))}</button>`}
@@ -1098,6 +1140,25 @@ function accountBlock(){
 }
 const PW_BAD=new Set(['password1','password12','password123','qwerty123','qwerty1234','abcd1234','abc12345','12345678a','a1234567','1q2w3e4r','iloveyou1','parool123','пароль123','qwertyui1']);
 const pwOk=p=>typeof p==='string'&&p.length>=8&&p.length<=40&&/^[\x21-\x7E]+$/.test(p)&&/[A-Za-z]/.test(p)&&/\d/.test(p)&&!/^(.)\1*$/u.test(p)&&!PW_BAD.has(p.toLowerCase());
+/* защита регистрации (Cloudflare Turnstile), включается в админке */
+let capToken='', capLoading=false;
+const capNeeded=()=>!!(cfg&&cfg.captcha&&cfg.captcha.on&&/^[0-9A-Za-z_-]{10,60}$/.test(String(cfg.captcha.siteKey||'')));
+function mountCaptcha(){
+  const box=document.getElementById('cfTurnstile'); if(!box||!capNeeded()) return;
+  capToken='';
+  const go=()=>{ try{ window.turnstile.render(box,{sitekey:cfg.captcha.siteKey,language:lang,callback:tok=>{ capToken=tok; syncReg(); },'expired-callback':()=>{ capToken=''; syncReg(); },'error-callback':()=>{ capToken=''; syncReg(); }}); }catch(e){} };
+  if(window.turnstile) { go(); return; }
+  if(capLoading) { const iv=setInterval(()=>{ if(window.turnstile){ clearInterval(iv); go(); } },200); setTimeout(()=>clearInterval(iv),8000); return; }
+  capLoading=true; const s=document.createElement('script'); s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async=true; s.onload=go; document.head.appendChild(s);
+}
+async function capTicket(tok){
+  if(!capNeeded()) return null;
+  capToken='';
+  if(!tok) throw new Error('captcha');
+  const {data,error}=await sb.functions.invoke('push',{body:{action:'captcha',token:tok}});
+  if(error||!data||!data.ok||!data.ticket) throw new Error('captcha');
+  return data.ticket;
+}
 function bindAuth(){
   document.querySelectorAll('[data-authtab]').forEach(b=>b.onclick=()=>{ authTab=b.dataset.authtab; authErr=''; render(); });
   const f=document.getElementById('authForm');
@@ -1109,9 +1170,10 @@ function bindAuth(){
       emReady(em0).then(st=>{ if(em0&&st!=='ok'){ const m=emMsg(st,em0); if(m){ document.getElementById('aEmailErr').textContent=m; } return; }
         doRegister(lg,nm,pw,em0,mk0&&!!em0,ph,val('aRef')); });
     } else doLogin(val('aLogin'),document.getElementById('aPin').value); });
-  if(f&&authTab==='register'){ const ap=document.getElementById('aPin'); if(ap) ap.addEventListener('input',()=>{ const pe=document.getElementById('aPinErr'); if(pe) pe.textContent=(ap.value&&!pwOk(ap.value)&&ap.value.length>=8)?t('e_bad_pin'):''; }); ['aEmail','aConsent','aMkt'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('input',syncReg); el.addEventListener('change',syncReg); } }); syncReg(); }
+  if(f&&authTab==='register'){ const ap=document.getElementById('aPin'); if(ap) ap.addEventListener('input',()=>{ const pe=document.getElementById('aPinErr'); if(pe) pe.textContent=(ap.value&&!pwOk(ap.value)&&ap.value.length>=8)?t('e_bad_pin'):''; }); ['aEmail','aConsent','aMkt'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener('input',syncReg); el.addEventListener('change',syncReg); } }); syncReg(); mountCaptcha(); }
   document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{ const a=b.dataset.act;
     if(a==='logout') logout();
+    else if(a==='delacct'){ sheet={type:'delacct',busy:false,err:''}; render(); }
     else if(a==='profile'){ go('profile'); }
     else if(a==='wheel'){ sheet={type:'wheel',phase:'idle',rot:0,err:''}; render(); }
     else if(a==='referral'){ go('invite'); }
@@ -1129,6 +1191,7 @@ function bindRef(){
   const pr=document.getElementById('pfRef');
   if(pr){ let tm=null; pr.addEventListener('input',()=>{ refUi.err=''; refUi.ok=''; clearTimeout(tm); const v=pr.value.trim(); if(!v){ setMsg('pfRefMsg',null); return; } tm=setTimeout(()=>refCheck(v,s=>setMsg('pfRefMsg',s)),350); });
     const go=()=>applyRef(pr.value); document.getElementById('pfRefBtn').onclick=go; pr.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } }); }
+  document.querySelectorAll('[data-priv]').forEach(b=>b.onclick=()=>{ sheet={type:'privacy',back:sheet&&sheet.type!=='privacy'?sheet:null}; render(); });
   const fo=document.getElementById('fgOpen'); if(fo) fo.onclick=()=>{ const l=document.getElementById('aLogin'); sheet={type:'forgot',login:l?l.value.trim():'',err:'',done:false}; render(); };
   const ff=document.getElementById('fgForm'); if(ff) ff.addEventListener('submit',e=>{ e.preventDefault(); sendForgot(); });
   const nf=document.getElementById('npForm'); if(nf){ nf.addEventListener('submit',e=>{ e.preventDefault(); saveNewPw(); }); const no=document.getElementById('npOut'); if(no) no.onclick=logout; }
@@ -1149,7 +1212,7 @@ function syncReg(){
   if(mk){ mk.disabled=!ok; if(!ok) mk.checked=false; }
   const mh=document.getElementById('aMktHint'); if(mh) mh.textContent=ok?'':(st==='checking'?t('mktChecking'):t('mktNeedEmail'));
   if(er) er.textContent=emMsg(st,em);
-  if(btn) btn.disabled=busy||!(cs&&cs.checked)||(!!em&&!ok&&st!=='checking');
+  if(btn) btn.disabled=busy||!(cs&&cs.checked)||(!!em&&!ok&&st!=='checking')||(capNeeded()&&!capToken);
 }
 function syncProfile(){
   const em=val('pfEmail'), st=emState(em,syncProfile), ok=st==='ok', mk=document.getElementById('pfMkt'), er=document.getElementById('pfEmailErr'), btn=document.getElementById('pfSubmit');
@@ -1158,28 +1221,37 @@ function syncProfile(){
   if(btn) btn.disabled=!!em&&!ok&&st!=='checking';
 }
 async function rpc(name,args){ const {data,error}=await sb.rpc(name,args); if(error) throw error; return data; }
+/* безопасный вход: после входа телефон хранит токен сессии вместо пароля */
+const isTok=s=>/^tk_[0-9a-f]{32}$/.test(String(s||''));
+async function secureCred(){
+  if(!cred||!cred.pin||isTok(cred.pin)) return;
+  try{ const d=await rpc('client_open_session',{p_login:cred.login,p_pin:cred.pin}); if(d&&d.ok&&isTok(d.token)){ cred={login:cred.login,pin:d.token}; saveCred(); } }catch(e){}
+}
 async function doLogin(login,pin,silent){
   if(!norm(login)||!pin){ authErr=tk('e_empty'); render(); return; }
   busy=true; authErr=''; if(!silent) render();
   try{
     const data=await rpc('client_login',{p_login:login,p_pin:pin});
     if(data.error){ authErr=silent?'':errMsg(data.error); if(silent){ cred={login:cred?cred.login:login,pin:''}; } }
-    else { rec=data; cred={login:data.login,pin}; saveCred(); authErr=''; seenSeed(); if(WHEEL_TEST) rec.wheel=testWheel(); checkLevelUp(); autoWheel(); updateBadge(); setTimeout(pushRefresh,0); }
+    else { rec=data; cred={login:data.login,pin}; saveCred(); await secureCred(); authErr=''; seenSeed(); if(WHEEL_TEST) rec.wheel=testWheel(); checkLevelUp(); autoWheel(); updateBadge(); setTimeout(pushRefresh,0); }
   }catch(e){ authErr=silent?'':tk('e_net'); }
   busy=false; render();
 }
 async function doRegister(login,name,pin,email,mkt,phone,ref){
+  const capTok=capToken;
   busy=true; authErr=''; render();
   try{
-    const data=await rpc('register_client',{p_login:login,p_name:name,p_pin:pin,p_email:email,p_marketing:!!(mkt&&EMAIL_RE.test(email)),p_phone:phone||'',p_ref:(ref||'').trim()});
+    const ticket=await capTicket(capTok);
+    const data=await rpc('register_client',{p_login:login,p_name:name,p_pin:pin,p_email:email,p_marketing:!!(mkt&&EMAIL_RE.test(email)),p_phone:phone||'',p_ref:(ref||'').trim(),...(ticket?{p_ticket:ticket}:{})});
     if(data.error) authErr=errMsg(data.error);
-    else { rec=data; cred={login:data.login,pin}; saveCred(); seenSeed(); refClear(); if(WHEEL_TEST) rec.wheel=testWheel(); autoWheel(); }
-  }catch(e){ authErr=tk('e_net'); }
+    else { rec=data; cred={login:data.login,pin}; saveCred(); await secureCred(); seenSeed(); refClear(); if(WHEEL_TEST) rec.wheel=testWheel(); autoWheel(); }
+  }catch(e){ authErr=(e&&e.message==='captcha')?tk('e_captcha'):tk('e_net'); }
   busy=false; render();
 }
-function logout(){ pushDropDevice(); pushSt={sub:false,prefs:null,devices:0,msg:'',busy:false,checked:false}; rec=null; cred=null; claimsCache=null; saveCred(); sheet=null; bk=null; authErr=''; authTab='login'; render(); }
+function logout(){ if(cred&&isTok(cred.pin)){ try{ sb.rpc('client_close_session',{p_login:cred.login,p_token:cred.pin}).then(()=>{},()=>{}); }catch(e){} } pushDropDevice(); pushSt={sub:false,prefs:null,devices:0,msg:'',busy:false,checked:false}; rec=null; cred=null; claimsCache=null; saveCred(); sheet=null; bk=null; authErr=''; authTab='login'; render(); }
 
-let showAllBk=false;
+let showAllBk=false, waitItems=null;
+async function loadWaitlist(){ if(!cred||!rec||!isTok(cred.pin)&&!cred.pin) return; try{ const d=await rpc('waitlist_list',{p_login:cred.login,p_pin:cred.pin}); if(d&&d.ok){ waitItems=d.items||[]; if(curScreen()==='visits') render(); } }catch(e){} }
 function bookingRulesList(){
   if(!bookingOn()) return [];
   const B=BK(), wd=B.weekday||{}, we=B.weekend||{}, auto=[];
@@ -1193,6 +1265,28 @@ function bookingRulesList(){
 }
 const bookingRulesHtml=()=>bookingRulesList().map(x=>`<p>${esc(x)}</p>`).join('');
 
+function waitBlock(){
+  if(!bk||bk.mode!=='new'||bk.loading) return '';
+  const w=bk.wl||(bk.wl={open:false,day:'',busy:false,err:'',ok:''});
+  const iso=d=>d.toLocaleDateString('sv-SE'), min=iso(new Date()), max=iso(addMonths(new Date(),+BK().horizonMonths||3));
+  if(!w.open) return `<div class="wl-box"><button class="linkbtn" type="button" data-wl="open">${esc(t('wtJoin'))}</button>${w.ok?`<span class="pos small center-t">${esc(w.ok)}</span>`:''}</div>`;
+  return `<div class="wl-box"><div class="eyebrow">${esc(t('wtTitle'))}</div><p class="muted small">${esc(t('wtHint'))}</p>
+    <div class="wl-row"><input type="date" id="wlDay" min="${min}" max="${max}" value="${esc(w.day||bk.date||'')}"><button class="primary" type="button" data-wl="add" ${w.busy?'disabled':''}>${esc(w.busy?t('wait'):t('wtJoin'))}</button></div>
+    ${w.err?`<div class="neg small">${esc(w.err)}</div>`:''}</div>`;
+}
+async function waitAdd(){
+  const w=bk&&bk.wl; if(!w||w.busy) return; const day=(document.getElementById('wlDay')||{}).value; w.day=day||'';
+  if(!day){ w.err=tk('e_bad_day'); render(); return; }
+  w.busy=true; w.err=''; render();
+  try{ const d=await rpc('waitlist_add',{p_login:cred.login,p_pin:cred.pin,p_service:bk.service,p_day:day});
+    if(d&&d.ok){ waitItems=d.items||[]; w.open=false; w.ok=tk('wtJoined'); } else w.err=errMsg((d&&d.error)||'other'); }catch(e){ w.err=tk('e_net'); }
+  w.busy=false; render();
+}
+function waitPanel(){
+  if(!waitItems||!waitItems.length) return '';
+  return `<div class="panel"><h3 class="sec-h">${esc(t('wtTitle'))}</h3>${waitItems.map(x=>`<div class="bk-row"><div class="rowline"><b>${esc(t('wtItem',svcName(x.service),dayLabel(x.day)))}</b>${x.status==='notified'?`<span class="pill">${esc(t('wtNotified'))}</span>`:''}</div>
+      <div class="actions">${x.status==='notified'?`<button data-act="book">${esc(t('bookCta'))}</button>`:''}<button class="ghost" data-wlrm="${esc(x.id)}">${esc(t('wtRemove'))}</button></div></div>`).join('')}</div>`;
+}
 /* --- мастер записи --- */
 function openBooking(id){
   if(!rec){ authErr=tk('needLogin'); authTab='login'; render(); const a=document.getElementById('acct'); if(a) a.scrollIntoView({behavior:'smooth',block:'center'}); return; }
@@ -1231,6 +1325,7 @@ function bookSheet(){
     return shell(`${bk.mode==='new'?back:''}<div><div class="eyebrow">${esc(svcName(bk.service))} · ${esc(fmtDur(svcMin(bk.service)))}</div><h3>${esc(t('wzDate'))}</h3></div>
       <div class="cal-head"><button data-bk="prev" ${bk.month<=minM?'disabled':''} aria-label="‹">‹</button><b>${esc(label)}</b><button data-bk="next" ${bk.month>=maxM?'disabled':''} aria-label="›">›</button></div>
       <div class="cal">${wdn.map(x=>`<span class="wd">${esc(x)}</span>`).join('')}${cells.join('')}</div>
+      ${waitBlock()}
       ${bk.loading?`<p class="muted small">${esc(t('wait'))}</p>`:(slots&&!slots.length?`<p class="muted">${esc(t('wzNoSlots'))}</p>`:'')}
       ${bk.err?`<div class="neg small">${esc(bk.err)}</div>`:''}
       <div class="legend"><span>● ${esc(t('wzLegendAuto'))}</span><span>◌ ${esc(t('wzLegendReq'))}</span></div>
@@ -1267,6 +1362,8 @@ async function confirmBooking(){
 }
 function bindBooking(){
   document.querySelectorAll('[data-svc]').forEach(b=>b.onclick=()=>{ bk.service=b.dataset.svc; bk.step=2; bk.date=null; bk.time=null; bk.month=ym(new Date()); bk.err=''; render(); loadMonth(); });
+  document.querySelectorAll('[data-wl]').forEach(b=>b.onclick=()=>{ const w=bk.wl||(bk.wl={open:false,day:'',busy:false,err:'',ok:''}); if(b.dataset.wl==='open'){ w.open=true; w.ok=''; render(); } else waitAdd(); });
+  document.querySelectorAll('[data-wlrm]').forEach(b=>b.onclick=async()=>{ try{ const d=await rpc('waitlist_remove',{p_login:cred.login,p_pin:cred.pin,p_id:b.dataset.wlrm}); if(d&&d.ok){ waitItems=d.items||[]; render(); } }catch(e){} });
   document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{ bk.date=b.dataset.day; bk.time=null; render(); });
   document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{ bk.time=b.dataset.time; render(); });
   document.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{ const a=b.dataset.bk;
@@ -1274,6 +1371,13 @@ function bindBooking(){
     else if(a==='step3'){ bk.step=3; bk.err=''; render(); }
     else if(a==='back'){ bk.step=Math.max(1,bk.step-1); bk.err=''; render(); }
     else if(a==='confirm'){ const n=document.getElementById('bkNote'); if(n) bk.note=n.value; confirmBooking(); } });
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(b.dataset.del==='keep'){ sheet=null; render(); return; }
+    if(!sheet||sheet.busy||!cred) return; sheet.busy=true; sheet.err=''; render();
+    try{ const d=await rpc('client_delete',{p_login:cred.login,p_pin:cred.pin});
+      if(d&&d.ok){ cred=null; saveCred(); logout(); return; }
+      sheet.busy=false; sheet.err=errMsg((d&&d.error)||'other'); }catch(e){ sheet.busy=false; sheet.err=tk('e_net'); }
+    render(); });
   document.querySelectorAll('[data-cx]').forEach(b=>b.onclick=()=>{ if(b.dataset.cx==='keep'){ sheet=null; render(); } else doCancel(); });
   const pf=document.getElementById('pfForm'); if(pf){ pf.addEventListener('submit',e=>{ e.preventDefault(); const em1=val('pfEmail'); emReady(em1).then(st=>{ if(em1&&st!=='ok'){ document.getElementById('pfEmailErr').textContent=emMsg(st,em1); return; } saveProfile(); }); }); const pe=document.getElementById('pfEmail'); pe.addEventListener('input',syncProfile); syncProfile(); }
 }
@@ -1374,7 +1478,7 @@ async function saveProfile(){
   try{
     const data=await rpc('client_update',args);
     if(data.error){ profUi={err:errMsg(data.error),msg:''}; }
-    else { rec=data; if(np){ cred.pin=np; saveCred(); } profUi={err:'',msg:tk('pfSaved')}; }
+    else { rec=data; if(np){ cred.pin=np; saveCred(); await secureCred(); } profUi={err:'',msg:tk('pfSaved')}; }
   }catch(e){ profUi={err:tk('e_net'),msg:''}; }
   render();
 }
