@@ -600,6 +600,7 @@ function settingsView(){
       <span></span><span></span><span></span></div>
     ${cfg.actions.map(rewardRow).join('')}
     <button type="button" id="addAct" style="align-self:flex-start">+ Добавить действие</button></div>
+  <button class="primary" style="align-self:flex-start">Сохранить условия</button>
   </form>`;
 }
 function collectCfg(){
@@ -673,7 +674,12 @@ function render(){
 }
 function bind(){
   bindLoc(); bindLaunch();
-  on('#rBackfill','click',async()=>{ if(!confirm('Начислить бонус за регистрацию всем зарегистрированным клиенткам, которые его ещё не получали?')) return; const {data,error}=await sb.rpc('admin_signup_backfill'); if(error||!data||data.error){ toast('Не удалось. Выполнен ли migration-signup.sql?'); return; } toast(data.count?`Начислено клиенткам: ${data.count} (по ${data.gp} GP)`:'Некого начислять или бонус выключен'); });
+  on('#rBackfill','click',async()=>{
+    if(!confirm('Начислить бонус за регистрацию всем зарегистрированным клиенткам, которые его ещё не получали?')) return;
+    if($('#cfgForm')){ saveCfg({preventDefault(){}}); await saveQ; if(!$('#cfgForm')&&tab!=='settings') return; }
+    const {data,error}=await sb.rpc('admin_signup_backfill');
+    if(error||!data||data.error){ toast('Не удалось. Выполнен ли migration-signup.sql?'); return; }
+    toast(!(data.gp>0)?'Бонус за регистрацию не задан или равен 0: впиши сумму и сохрани':data.count?`Начислено клиенткам: ${data.count} (по ${data.gp} GP)`:'Все зарегистрированные уже получили бонус'); });
   document.querySelectorAll('[data-gphoto]').forEach(inp=>inp.onchange=()=>setGirlPhoto(+inp.dataset.gphoto,inp.files&&inp.files[0]));
   document.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{ const g=(S.cfg.girls||[]).map(x=>({...x})); while(g.length<2) g.push({photo:''}); g[+b.dataset.gdel]={photo:''}; saveGirls(g); toast('Фото убрано'); });
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab; if(tab!=='settings') draft=null; if(tab!=='glam') gdraft=null; if(tab!=='schedule') S.schedDraft=null; if(tab==='bookings'||tab==='schedule') view='list'; if(tab==='settle') loadSettle(); if(tab==='wheel') loadWheel(); if(tab==='claims') loadClaims(); if(tab==='stats') loadStats(); render();});
