@@ -1167,7 +1167,7 @@ async function capTicket(tok){
   capToken='';
   if(!tok) throw new Error('captcha');
   const {data,error}=await sb.functions.invoke('push',{body:{action:'captcha',token:tok}});
-  if(error||!data||!data.ok||!data.ticket) throw new Error('captcha');
+  if(error||!data||!data.ok||!data.ticket){ const er=new Error('captcha'); er.why=(data&&(data.why||data.error))||(error&&error.message)||'no_answer'; throw er; }
   return data.ticket;
 }
 function bindAuth(){
@@ -1256,7 +1256,7 @@ async function doRegister(login,name,pin,email,mkt,phone,ref){
     const data=await rpc('register_client',{p_login:login,p_name:name,p_pin:pin,p_email:email,p_marketing:!!(mkt&&EMAIL_RE.test(email)),p_phone:phone||'',p_ref:(ref||'').trim(),...(ticket?{p_ticket:ticket}:{})});
     if(data.error) authErr=errMsg(data.error);
     else { rec=data; cred={login:data.login,pin}; saveCred(); await secureCred(); seenSeed(); refClear(); if(WHEEL_TEST) rec.wheel=testWheel(); autoWheel(); }
-  }catch(e){ authErr=(e&&e.message==='captcha')?tk('e_captcha'):tk('e_net'); }
+  }catch(e){ authErr=(e&&e.message==='captcha')?(tk('e_captcha')+(e.why?' ['+String(e.why).slice(0,80)+']':'')):tk('e_net'); }
   busy=false; render();
 }
 function logout(){ if(cred&&isTok(cred.pin)){ try{ sb.rpc('client_close_session',{p_login:cred.login,p_token:cred.pin}).then(()=>{},()=>{}); }catch(e){} } pushDropDevice(); pushSt={sub:false,prefs:null,devices:0,msg:'',busy:false,checked:false}; rec=null; cred=null; claimsCache=null; saveCred(); sheet=null; bk=null; authErr=''; authTab='login'; render(); }
