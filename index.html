@@ -383,6 +383,15 @@ video.loc-media{aspect-ratio:auto;min-height:180px}
 .dep-tx{margin:2px 0 0;white-space:pre-line;font-size:14px;line-height:1.45}
 .wl-box{display:flex;flex-direction:column;gap:8px;margin:6px 0;padding:10px 0;border-top:1px solid var(--line)}
 .wl-row{display:flex;gap:8px;align-items:center}.wl-row input{flex:1;min-width:0}.wl-row button{white-space:nowrap}
+
+/* iOS Safari: поля даты и времени не должны выезжать за карточку */
+input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:44px;text-align:left;line-height:1.3}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-width:0}
+input,select,textarea{max-width:100%;min-width:0}
+
+html,body{max-width:100%;overflow-x:clip}
+.panel,.sheet,.screen,.home{min-width:0;overflow-wrap:break-word}
+img,video,iframe,svg{max-width:100%}
 </style>
 </head>
 <body>

@@ -198,6 +198,11 @@ h1,.it{font-style:normal}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .stat{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}.stat b{font-size:24px}.stat span{font-size:12px;color:var(--muted)}.stat.warn{border-color:#c0392b}
 .wbars{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding:6px 0}.wb{display:flex;flex-direction:column;align-items:center;gap:4px}.wb .cols{display:flex;align-items:flex-end;gap:2px;height:64px}.wb i{display:block;width:10px;background:var(--pink);border-radius:3px 3px 0 0;min-height:2px}.wb i.b{background:#713E4B}.wb small{font-size:10px;color:var(--muted)}
+
+/* iOS Safari: поля даты и времени не должны выезжать за карточку */
+input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:44px;text-align:left;line-height:1.3}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-width:0}
+input,select,textarea{max-width:100%;min-width:0}
 </style>
 </head>
 <body>
