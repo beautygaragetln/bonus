@@ -376,7 +376,7 @@ video.loc-media{aspect-ratio:auto;min-height:180px}
 <div class="wrap" id="app"><p class="muted">…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="texts.js"></script>
+<script src="texts.js?v=20261130"></script>
 <script>
 const r2 = n => Math.round(n*100)/100;
 let LOCALE='ru-RU';
@@ -481,15 +481,6 @@ const ICONS=[
 ];
 const lvIcon=(i,size)=>`<span class="lv lv${i} ${size||''}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS[i]}</svg><small>LEVEL 0${i+1}</small></span>`;
 const lvRange=(L,i)=>i<L.length-1?`${eur(L[i].from)}–${eur(L[i+1].from-0.01)}`:`от ${eur(L[i].from)}`;
-function perksRows(G,i){
-  const l=G.levels[i], yn=v=>v?`${v}%`:'—', e=v=>v>0?eur(v):'—';
-  return [
-    ['Бонус при открытии уровня',e(l.levelBonus)],
-    ['Бонус на день рождения',e(l.birthday)],['Скидка на первую татуировку',yn(l.firstTattoo)],
-    ['Подарки в год',l.giftsPerYear>0?String(l.giftsPerYear):'—']];
-}
-
-
 const app=document.getElementById('app');
 let rwErr='',lockY=0,pushCfg=null,pushSt={sub:false,prefs:null,devices:0,msg:'',busy:false,checked:false},installEvt=null,cfg=null,rec=null,err='',busy=false,sheet=null,lvlup=null,lang='ru',cred=null,authTab='login',authErr='',bk=null;
 const PREVIEW=/[?&]preview=glam/.test(location.search);
