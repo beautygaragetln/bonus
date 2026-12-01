@@ -203,6 +203,8 @@ h1,.it{font-style:normal}
 input[type=date],input[type=time],input[type=datetime-local],input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:44px;text-align:left;line-height:1.3}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-width:0}
 input,select,textarea{max-width:100%;min-width:0}
+
+.sg-box{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px}.sg-list{display:flex;flex-direction:column;max-height:320px;overflow:auto}.sg-row{padding:8px 0;border-top:1px solid var(--line);align-items:flex-start}
 </style>
 </head>
 <body>
@@ -583,8 +585,10 @@ function settingsView(){
       <label>Минимальный чек для Milestones, € (оплачено деньгами)<input id="rMin" type="number" min="0" step="1" value="${cfg.rewards.minVisit}"></label>
       <label class="check" style="align-self:end"><input type="checkbox" id="rSettleSp" ${cfg.rewards.settleSpecial?'checked':''}> Делить специальные награды между мастерами</label>
     </div>
-    <div class="actions"><button type="button" id="rBackfill">Начислить бонус за регистрацию тем, кто ещё не получил</button></div>
-    <p class="muted small">Бонус за регистрацию начисляется автоматически при регистрации новых клиенток. Кнопка выше выдаёт его всем уже зарегистрированным (один раз каждой, повторное нажатие безопасно). Сначала сохрани условия.</p>
+    <div class="eyebrow">Бонус за регистрацию для уже зарегистрированных</div>
+    <div class="actions"><button type="button" id="sgPreview">Показать, кому можно начислить</button><button type="button" id="sgList">Кто уже получил бонус</button></div>
+    ${sgHtml()}
+    <p class="muted small">Новым клиенткам бонус начисляется автоматически при регистрации. Здесь можно выдать его прежним клиенткам выбранно и отменить начисление, если оно оказалось лишним. Условия сохраняются автоматически при нажатии на кнопки.</p>
     <p class="muted small">Накопления без лимита. Каждое начисление живёт свой срок, старые сгорают первыми. Клиентка сама выпускает один активный купон. Уже выданные награды не меняются, новые условия действуют с момента сохранения.</p>
     <div class="eyebrow">Milestones (оплаченных визитов)</div>
     ${cfg.rewards.milestones.map((m,i)=>`<div class="grid">
@@ -674,12 +678,7 @@ function render(){
 }
 function bind(){
   bindLoc(); bindLaunch();
-  on('#rBackfill','click',async()=>{
-    if(!confirm('Начислить бонус за регистрацию всем зарегистрированным клиенткам, которые его ещё не получали?')) return;
-    if($('#cfgForm')){ saveCfg({preventDefault(){}}); await saveQ; if(!$('#cfgForm')&&tab!=='settings') return; }
-    const {data,error}=await sb.rpc('admin_signup_backfill');
-    if(error||!data||data.error){ toast('Не удалось. Выполнен ли migration-signup.sql?'); return; }
-    toast(!(data.gp>0)?'Бонус за регистрацию не задан или равен 0: впиши сумму и сохрани':data.count?`Начислено клиенткам: ${data.count} (по ${data.gp} GP)`:'Все зарегистрированные уже получили бонус'); });
+  bindSignup();
   document.querySelectorAll('[data-gphoto]').forEach(inp=>inp.onchange=()=>setGirlPhoto(+inp.dataset.gphoto,inp.files&&inp.files[0]));
   document.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{ const g=(S.cfg.girls||[]).map(x=>({...x})); while(g.length<2) g.push({photo:''}); g[+b.dataset.gdel]={photo:''}; saveGirls(g); toast('Фото убрано'); });
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab; if(tab!=='settings') draft=null; if(tab!=='glam') gdraft=null; if(tab!=='schedule') S.schedDraft=null; if(tab==='bookings'||tab==='schedule') view='list'; if(tab==='settle') loadSettle(); if(tab==='wheel') loadWheel(); if(tab==='claims') loadClaims(); if(tab==='stats') loadStats(); render();});
@@ -1147,6 +1146,36 @@ function bindLoc(){
     const old=L.photo; L.photo=url; if(saveLoc(L,'Фото сохранено')) locDropOld(old);
   };
   const pd=$('#lPhotoDel'); if(pd) pd.onclick=()=>{ const L=collectLoc(), old=L.photo; L.photo=''; if(saveLoc(L,'Фото убрано')) locDropOld(old); };
+}
+/* ---------- бонус за регистрацию: список, выборочное начисление и отмена ---------- */
+function sgHtml(){
+  const g=S.sg; if(!g) return '';
+  const sel=g.sel||(g.sel=new Set()), it=g.items||[];
+  const rows=it.map(x=>`<label class="check sg-row"><input type="checkbox" data-sg="${esc(x.id)}" ${sel.has(x.id)?'checked':''}><span><b>${esc(x.name)}</b> <span class="muted small">@${esc(x.login)}</span>${g.mode==='list'?` <span class="small">${x.amount} GP${x.ts?', '+esc(new Date(x.ts).toLocaleDateString('ru-RU')):''}, осталось ${x.remaining}</span>${x.dup?' <span class="pill dash">похоже, бонус уже был раньше</span>':''}`:''}</span></label>`).join('');
+  if(g.mode==='preview') return `<div class="sg-box"><p class="small">${it.length?`Можно начислить по ${g.gp} GP: ${it.length}. ${g.skipped?`Не показаны клиентки с похожим ручным начислением: ${g.skipped}.`:''}`:`Некому начислять. ${g.gp>0?'':'Бонус за регистрацию не задан или равен 0.'}${g.skipped?` Клиенток с похожим ручным начислением: ${g.skipped}.`:''}`}</p>
+    ${it.length?`<div class="actions"><button type="button" id="sgAll">Выбрать всех / снять</button><button type="button" class="primary" id="sgGrant">Начислить выбранным (${sel.size})</button></div><div class="sg-list">${rows}</div>`:''}</div>`;
+  return `<div class="sg-box"><p class="small">${it.length?`Получили бонус за регистрацию: ${it.length}. Галочками отмечены те, у кого похоже на двойное начисление.`:'Пока никто не получал бонус за регистрацию.'}</p>
+    ${it.length?`<div class="actions"><button type="button" id="sgAll">Выбрать всех / снять</button><button type="button" class="primary" id="sgRevert">Отменить бонус выбранным (${sel.size})</button></div><div class="sg-list">${rows}</div><p class="muted small">Отмена обнуляет неистраченный остаток этого бонуса и записывается в историю. Ранее потраченные баллы не возвращаются.</p>`:''}</div>`;
+}
+async function sgSaveFirst(){ if($('#cfgForm')){ saveCfg({preventDefault(){}}); await saveQ; } }
+function bindSignup(){
+  const load=async mode=>{
+    await sgSaveFirst();
+    const {data,error}=await sb.rpc(mode==='preview'?'admin_signup_preview':'admin_signup_list');
+    if(error||!data||data.error){ toast('Не удалось. Выполнен ли migration-signup.sql?'); return; }
+    const items=data.items||[];
+    S.sg={mode,items,gp:data.gp,skipped:data.skipped||0,sel:new Set(mode==='preview'?items.map(x=>x.id):items.filter(x=>x.dup).map(x=>x.id))};
+    render();
+  };
+  on('#sgPreview','click',()=>load('preview')); on('#sgList','click',()=>load('list'));
+  document.querySelectorAll('[data-sg]').forEach(c=>c.onchange=()=>{ const s=S.sg.sel; if(c.checked) s.add(c.dataset.sg); else s.delete(c.dataset.sg); render(); });
+  on('#sgAll','click',()=>{ const g=S.sg; g.sel=(g.sel.size===g.items.length)?new Set():new Set(g.items.map(x=>x.id)); render(); });
+  on('#sgGrant','click',async()=>{ const ids=[...S.sg.sel]; if(!ids.length){ toast('Никто не выбран'); return; } if(!confirm(`Начислить бонус за регистрацию выбранным клиенткам: ${ids.length}?`)) return;
+    const {data,error}=await sb.rpc('admin_signup_backfill',{p_ids:ids}); if(error||!data||data.error){ toast('Не удалось начислить'); return; }
+    toast(`Начислено клиенткам: ${data.count} (по ${data.gp} GP)`); await loadRwBal(); await load('list'); });
+  on('#sgRevert','click',async()=>{ const ids=[...S.sg.sel]; if(!ids.length){ toast('Никто не выбран'); return; } if(!confirm(`Отменить бонус за регистрацию у выбранных клиенток: ${ids.length}? Будет списан неистраченный остаток.`)) return;
+    const {data,error}=await sb.rpc('admin_signup_revert',{p_ids:ids}); if(error||!data||data.error){ toast('Не удалось отменить'); return; }
+    toast(`Отменено у клиенток: ${data.count}, списано ${data.gp} GP`); await loadRwBal(); await load('list'); });
 }
 function saveCfg(e){
   e.preventDefault(); collectCfg();
