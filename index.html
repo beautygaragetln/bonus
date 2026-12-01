@@ -398,7 +398,7 @@ img,video,iframe,svg{max-width:100%}
 <div class="wrap" id="app"><p class="muted">…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="texts.js?v=20261201"></script>
+<script src="texts.js?v=20261202"></script>
 <script>
 const r2 = n => Math.round(n*100)/100;
 let LOCALE='ru-RU';
@@ -1121,11 +1121,13 @@ const errMsg=c=>T.ru['e_'+c]!==undefined?tk('e_'+c):tk('e_other');
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():'';};
 const saveCred=()=>{try{ if(cred) localStorage.setItem('bgCred',JSON.stringify(cred)); else localStorage.removeItem('bgCred'); }catch(e){}};
 
+const signupGp=()=>{ if(!cfg) return 0; const r=cfg.rewards||{}; if(r.signupGp!==undefined&&r.signupGp!==null&&r.signupGp!=='') return Math.max(0,+r.signupGp||0); const g=cfg.glam; return (g&&g.enabled&&g.levels&&g.levels[0]&&+g.levels[0].levelBonus>0)?r2(+g.levels[0].levelBonus*RWC().rate):0; };
 function accountBlock(){
   if(rec) return '';
   const reg=authTab==='register';
   const F=RF(), guest=(reg&&refStored)?`<div class="wl-card">${svg(I.gift)}<span><b>${esc(t('wlGuest',eur(F.welcomeMin),eur(F.welcomeEur)))}</b></span></div>`:'';
-  return `${guest}<div class="panel" id="acct"><div class="tabs"><button data-authtab="login" class="${!reg?'on':''}">${esc(t('tLogin'))}</button><button data-authtab="register" class="${reg?'on':''}">${esc(t('tRegister'))}</button></div>
+  const sb0=(reg&&signupGp()>0)?`<div class="wl-card">${svg(I.gift)}<span><b>${esc(t('regBonus',gp(signupGp())))}</b></span></div>`:'';
+  return `${guest}${sb0}<div class="panel" id="acct"><div class="tabs"><button data-authtab="login" class="${!reg?'on':''}">${esc(t('tLogin'))}</button><button data-authtab="register" class="${reg?'on':''}">${esc(t('tRegister'))}</button></div>
     <form id="authForm" style="display:flex;flex-direction:column;gap:12px">
       <label for="aLogin">${esc(t('nickLabel'))}<input id="aLogin" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="anna_lash" value="${esc((cred&&cred.login)||'')}"></label>
       ${reg?`<label for="aName">${esc(t('nameLabel'))}<input id="aName" autocomplete="given-name"></label>`:''}

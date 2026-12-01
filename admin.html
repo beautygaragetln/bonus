@@ -209,7 +209,7 @@ input,select,textarea{max-width:100%;min-width:0}
 <div class="wrap" id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="texts.js?v=20261201"></script>
+<script src="texts.js?v=20261202"></script>
 <script>
 const r2 = n => Math.round(n*100)/100;
 let LOCALE='ru-RU';
@@ -572,6 +572,7 @@ function settingsView(){
       <label>даёт баллов, GP (1 € = 1 GP)<input id="rReward" type="number" min="0.01" step="any" value="${cfg.rewards.reward}"></label>
       <label>Курс обмена: GP за 1 € купона (100 GP = 5 € → 20)<input id="rRate" type="number" min="1" step="1" value="${cfg.rewards.gpRate}"></label>
       <label>Пригласившей после первого визита подруги, GP<input id="rRefGp" type="number" min="0" step="1" value="${cfg.rewards.refGp}"></label>
+      <label>Бонус за регистрацию, GP (пусто: брать у Baby Glam «Бонус при открытии», 0: отключить)<input id="rSignup" type="number" min="0" step="1" value="${cfg.rewards.signupGp===undefined||cfg.rewards.signupGp===null?'':cfg.rewards.signupGp}"></label>
       <label>Приветственная скидка подруге, €<input id="rWelEur" type="number" min="0" step="0.5" value="${cfg.rewards.welcomeEur}"></label>
       <label>Чек первого визита от, €<input id="rWelMin" type="number" min="0" step="1" value="${cfg.rewards.welcomeMin}"></label>
       <label>Срок приветственной скидки, дней<input id="rWelDays" type="number" min="1" step="1" value="${cfg.rewards.welcomeDays}"></label>
@@ -582,6 +583,8 @@ function settingsView(){
       <label>Минимальный чек для Milestones, € (оплачено деньгами)<input id="rMin" type="number" min="0" step="1" value="${cfg.rewards.minVisit}"></label>
       <label class="check" style="align-self:end"><input type="checkbox" id="rSettleSp" ${cfg.rewards.settleSpecial?'checked':''}> Делить специальные награды между мастерами</label>
     </div>
+    <div class="actions"><button type="button" id="rBackfill">Начислить бонус за регистрацию тем, кто ещё не получил</button></div>
+    <p class="muted small">Бонус за регистрацию начисляется автоматически при регистрации новых клиенток. Кнопка выше выдаёт его всем уже зарегистрированным (один раз каждой, повторное нажатие безопасно). Сначала сохрани условия.</p>
     <p class="muted small">Накопления без лимита. Каждое начисление живёт свой срок, старые сгорают первыми. Клиентка сама выпускает один активный купон. Уже выданные награды не меняются, новые условия действуют с момента сохранения.</p>
     <div class="eyebrow">Milestones (оплаченных визитов)</div>
     ${cfg.rewards.milestones.map((m,i)=>`<div class="grid">
@@ -607,6 +610,7 @@ function collectCfg(){
   const cps=$('#rCoupons').value.split(/[,;\s]+/).map(x=>+x).filter(x=>x>0).sort((a,b)=>a-b);
   d.rewards={...d.rewards,step:Math.max(0.01,+$('#rStep').value||1),reward:Math.max(0.01,+$('#rReward').value||1),gpRate:Math.max(1,Math.floor(+$('#rRate').value||20)),refGp:Math.max(0,+$('#rRefGp').value||0),welcomeEur:Math.max(0,+$('#rWelEur').value||0),welcomeMin:Math.max(0,+$('#rWelMin').value||0),welcomeDays:Math.max(1,Math.floor(+$('#rWelDays').value||60)),coupons:cps.length?[...new Set(cps)]:[5,10,15],maxPerVisit:Math.max(1,+$('#rMax').value||15),saveMonths:Math.max(1,Math.floor(+$('#rSave').value||6)),couponDays:Math.max(1,Math.floor(+$('#rCoupon').value||60)),minVisit:Math.max(0,+$('#rMin').value||0),settleSpecial:$('#rSettleSp').checked,
     milestones:d.rewards.milestones.map(m=>({...m}))};
+  { const sv=$('#rSignup').value.trim(); if(sv==='') delete d.rewards.signupGp; else d.rewards.signupGp=Math.max(0,+sv||0); }
   document.querySelectorAll('[data-ms]').forEach(el=>{ const m=d.rewards.milestones[+el.dataset.ms]; if(!m) return; const f=el.dataset.f; m[f]=(f==='n'||f==='gp')?(+el.value||0):el.value.trim(); if(f==='gp'&&!m.gp) delete m.gp; delete m.eur; });
   document.querySelectorAll('[data-k="act"]').forEach(el=>{ const a=d.actions[+el.dataset.i]; if(a) a[el.dataset.f]= el.dataset.f==='val'? (+el.value||0) : el.value; });
   d.actions.forEach(a=>{ a.type='eur'; });
@@ -669,6 +673,7 @@ function render(){
 }
 function bind(){
   bindLoc(); bindLaunch();
+  on('#rBackfill','click',async()=>{ if(!confirm('Начислить бонус за регистрацию всем зарегистрированным клиенткам, которые его ещё не получали?')) return; const {data,error}=await sb.rpc('admin_signup_backfill'); if(error||!data||data.error){ toast('Не удалось. Выполнен ли migration-signup.sql?'); return; } toast(data.count?`Начислено клиенткам: ${data.count} (по ${data.gp} GP)`:'Некого начислять или бонус выключен'); });
   document.querySelectorAll('[data-gphoto]').forEach(inp=>inp.onchange=()=>setGirlPhoto(+inp.dataset.gphoto,inp.files&&inp.files[0]));
   document.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{ const g=(S.cfg.girls||[]).map(x=>({...x})); while(g.length<2) g.push({photo:''}); g[+b.dataset.gdel]={photo:''}; saveGirls(g); toast('Фото убрано'); });
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab; if(tab!=='settings') draft=null; if(tab!=='glam') gdraft=null; if(tab!=='schedule') S.schedDraft=null; if(tab==='bookings'||tab==='schedule') view='list'; if(tab==='settle') loadSettle(); if(tab==='wheel') loadWheel(); if(tab==='claims') loadClaims(); if(tab==='stats') loadStats(); render();});
