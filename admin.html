@@ -211,14 +211,14 @@ input,select,textarea{max-width:100%;min-width:0}
 <div class="wrap" id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="texts.js?v=20261202"></script>
+<script src="texts.js?v=20261203"></script>
 <script>
 const r2 = n => Math.round(n*100)/100;
 let LOCALE='ru-RU';
 const gp = n => r2(n).toLocaleString(LOCALE,{maximumFractionDigits:2})+' GP';
 const eur = n => r2(n).toLocaleString(LOCALE,{minimumFractionDigits:Number.isInteger(r2(n))?0:2,maximumFractionDigits:2})+' €';
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmtDate = ts => new Date(ts).toLocaleDateString(LOCALE,{day:'numeric',month:'long'});
+const fmtDate = ts => new Date(ts).toLocaleDateString(LOCALE,{day:'numeric',month:'long',year:'numeric'});
 const norm = s => String(s||'').toLowerCase().replace(/ё/g,'е').replace(/^@+/,'').replace(/\s+/g,' ').trim();
 function hash(str,seed){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
@@ -371,6 +371,9 @@ function settle(c){}
 const cur=()=>S.clients.find(c=>c.id===openId);
 const gcOf=(c,extra,now)=>glamCompute(G(),visitsOf(c).concat(extra||[]),now||Date.now(),taskState(G(),tkOf(c)).okArr);
 const gname=i=>G().levels[i].name;
+const DEFAULT_PRICES={'Тату':{eur:80,from:1},'Макияж + укладка':{eur:65},'Макияж':{eur:50},'Укладка':{eur:15},'Брови':{eur:15,from:1},'Ресницы':{eur:10,from:1},'Комбо':{eur:60}};
+function pricesText(cfg){ const P=cfg.prices||DEFAULT_PRICES; return Object.keys(P).map(k=>k+' = '+(P[k].from?'от ':'')+P[k].eur).join('\n'); }
+function parsePrices(s){ const o={}; String(s||'').split('\n').forEach(l=>{ const i=l.lastIndexOf('='); if(i<1) return; const name=l.slice(0,i).trim(), v=l.slice(i+1).trim(); const m=/^(от|from|alates)?\s*(\d+(?:[.,]\d+)?)\s*(€|eur)?\s*(\+)?$/i.exec(v); if(name&&m&&+m[2].replace(',','.')>0) o[name]={eur:+m[2].replace(',','.'),from:(m[1]||m[4])?1:0}; }); return o; }
 const DEFAULT_SERVICES=['Тату','Макияж + укладка','Макияж','Укладка','Брови','Ресницы','Комбо'];
 const servicesOf=()=>(cfgOf().services&&cfgOf().services.length)?cfgOf().services:DEFAULT_SERVICES;
 const isTattoo=n=>norm(n).includes('тату');
@@ -470,7 +473,7 @@ function rewardsPanel(c){
   const kindName={earn:'Баллы за услуги',milestone:'Milestone',special:'Специальные баллы',coupon_issue:'Обмен на купон',coupon_return:'Возврат баллов',coupon_use:'Купон применён',expire:'Сгорело',reverse:'Корректировка'};
   return `<div class="panel"><h2>Glam Points</h2>
     <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:baseline"><div class="balance">${gp(w.bal)}</div><div class="muted small">≈ ${eur(w.bal/(w.rate||20))} · 1 € = 1 GP</div></div>
-    ${w.lots.length?`<div class="hist">${w.lots.map(x=>`<div><span>${gp(x.a)}${x.src==='special'?' · специальные':x.src==='milestone'?' · Milestone':''}<br><span class="muted small">сгорят ${fmtDate(x.exp)}</span></span><b class="num">${gp(x.a)}</b></div>`).join('')}</div>`:'<p class="muted small">Баллов нет.</p>'}
+    ${w.lots.length?`<div class="hist">${w.lots.map(x=>`<div><span>${gp(x.a)}${x.src==='special'?' · '+esc(x.note||'специальные'):x.src==='milestone'?' · Milestone':''}<br><span class="muted small">сгорят ${fmtDate(x.exp)}</span></span><b class="num">${gp(x.a)}</b></div>`).join('')}</div>`:'<p class="muted small">Баллов нет.</p>'}
     ${w.coupon?`<div class="hint"><b>Активный купон ${eur(w.coupon.a)}</b> до ${fmtDate(w.coupon.exp)}. Отметьте «Применить купон» при записи визита.</div>`:'<p class="muted small">Активного купона нет.</p>'}
     <div class="eyebrow">Milestones (оплаченных визитов от ${eur(w.minVisit)}: ${cnt})</div>
     <div class="hist">${w.ms.map(m=>{ const led=(d.ledger||[]).find(l=>l.kind==='milestone'&&l.meta&&+l.meta.n===m.n);
@@ -567,6 +570,7 @@ function settingsView(){
     <p class="muted small">Фото обрезается по центру до квадрата и сжимается. Применяется сразу, кнопка «Сохранить» не нужна. Без фото клиентки видят аккуратную иконку.</p></div>
   <div class="panel"><h2>Услуги студии</h2>
     <label>Список для записи визита (каждая услуга с новой строки)<textarea id="cServices">${esc(((cfg.services&&cfg.services.length)?cfg.services:DEFAULT_SERVICES).join('\n'))}</textarea></label>
+    <label>Цены услуг (по строке: Название = цена; «от 15» или «15+» значит «от 15 €»)<textarea id="cPrices">${esc(pricesText(cfg))}</textarea></label>
     <p class="muted small">Услуга со словом «тату» в названии считается татуировкой, для неё действует скидка на первую татуировку.</p></div>
   <div class="panel"><h2>Beauty Rewards: условия</h2>
     <div class="grid">
@@ -611,6 +615,7 @@ function collectCfg(){
   const d=draft; if(!d||!$('#cfgForm')) return;
   d.studio=$('#cStudio').value; d.tagline=$('#cTag').value; d.taglineEn=$('#cTagEn').value; d.taglineEt=$('#cTagEt').value; d.contact=$('#cContact').value;
   d.services=$('#cServices').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  d.prices=parsePrices($('#cPrices').value);
   d.friend={type:'eur',val:0};
   const cps=$('#rCoupons').value.split(/[,;\s]+/).map(x=>+x).filter(x=>x>0).sort((a,b)=>a-b);
   d.rewards={...d.rewards,step:Math.max(0.01,+$('#rStep').value||1),reward:Math.max(0.01,+$('#rReward').value||1),gpRate:Math.max(1,Math.floor(+$('#rRate').value||20)),refGp:Math.max(0,+$('#rRefGp').value||0),welcomeEur:Math.max(0,+$('#rWelEur').value||0),welcomeMin:Math.max(0,+$('#rWelMin').value||0),welcomeDays:Math.max(1,Math.floor(+$('#rWelDays').value||60)),coupons:cps.length?[...new Set(cps)]:[5,10,15],maxPerVisit:Math.max(1,+$('#rMax').value||15),saveMonths:Math.max(1,Math.floor(+$('#rSave').value||6)),couponDays:Math.max(1,Math.floor(+$('#rCoupon').value||60)),minVisit:Math.max(0,+$('#rMin').value||0),settleSpecial:$('#rSettleSp').checked,
@@ -798,7 +803,7 @@ function manualPanel(c,d){
       <label>Сумма, GP<input id="mAmt" type="number" min="1" step="1" required inputmode="decimal"></label>
       <label style="grid-column:1/-1">Причина (её увидит клиентка)<input id="mNote" required minlength="2" maxlength="200" autocomplete="off" placeholder="например: подарок на день рождения студии"></label>
       <label id="mMonthsL">Срок действия, мес.<input id="mMonths" type="number" min="1" max="60" step="1" placeholder="${R.saveMonths}"></label>
-      <label id="mLotL" style="display:none">Списать из партии<select id="mLot"><option value="">— из самых старых —</option>${(S.rwLots[c.id]||[]).map(x=>`<option value="${esc(x.id)}">${gp(x.a)} · сгорят ${fmtDate(x.exp)}${x.src==='special'?' · специальные':x.src==='milestone'?' · Milestone':''}</option>`).join('')}</select></label>
+      <label id="mLotL" style="display:none">Списать из партии<select id="mLot"><option value="">— из самых старых —</option>${(S.rwLots[c.id]||[]).map(x=>`<option value="${esc(x.id)}">${gp(x.a)} · сгорят ${fmtDate(x.exp)}${x.src==='special'?' · '+esc(x.note||'специальные'):x.src==='milestone'?' · Milestone':''}</option>`).join('')}</select></label>
       <div class="hint" id="mPrev" style="grid-column:1/-1">Введите сумму, чтобы увидеть результат.</div>
       <button style="align-self:end" id="mGo">Начислить</button>
     </form>

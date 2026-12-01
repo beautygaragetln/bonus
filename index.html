@@ -250,7 +250,8 @@ h1,.it{font-style:normal}
 .acct .rowline{align-items:center}
 .svc-list{display:grid;gap:10px}
 .svc{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:14px 16px;border-radius:14px}
-.svc small{color:var(--muted);font-weight:500}
+.svc small{color:var(--muted);font-weight:500;text-align:right}
+.pricelist{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:var(--surface)}.pricelist summary{cursor:pointer;font-weight:600}.pl-h{margin:14px 0 4px;font-family:var(--display);font-size:1.05rem;color:var(--accent)}.pl-r{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:.92rem}.pl-r b{white-space:nowrap}
 .cal-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .cal-head button{width:40px;height:40px;padding:0;border-radius:50%}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -398,7 +399,7 @@ img,video,iframe,svg{max-width:100%}
 <div class="wrap" id="app"><p class="muted">…</p></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="texts.js?v=20261202"></script>
+<script src="texts.js?v=20261203"></script>
 <script>
 const r2 = n => Math.round(n*100)/100;
 let LOCALE='ru-RU';
@@ -406,7 +407,7 @@ const gp = n => r2(n).toLocaleString(LOCALE,{maximumFractionDigits:2})+' GP';
 const eur = n => r2(n).toLocaleString(LOCALE,{minimumFractionDigits:Number.isInteger(r2(n))?0:2,maximumFractionDigits:2})+' €';
 const tk=k=>'\u0001'+k; /* ошибка хранится как ключ и переводится при каждой отрисовке: язык можно менять, пока она на экране */
 const esc = s => String(s??'').replace(/\u0001(\w+)/g,(m0,k)=>t(k)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmtDate = ts => new Date(ts).toLocaleDateString(LOCALE,{day:'numeric',month:'long'});
+const fmtDate = ts => new Date(ts).toLocaleDateString(LOCALE,{day:'numeric',month:'long',year:'numeric'});
 const norm = s => String(s||'').toLowerCase().replace(/ё/g,'е').replace(/^@+/,'').replace(/\s+/g,' ').trim();
 function hash(str,seed){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
@@ -815,7 +816,7 @@ function rewardsScreen(){
   const hist=w.hist||[], L=rulesList();
   return `${gpCard(w,false)}
     <div class="panel">${cpnBlock(w)}</div>
-    <div class="panel"><h3 class="sec-h">${esc(t('rwLots'))}</h3>${(w.lots||[]).length?`<div class="visit-list">${w.lots.map(x=>`<div><span>${esc(t('rwLotLine',gp(x.a),fmtDate(x.exp)))}${x.src==='special'?` <span class="muted small">· ${esc(t('rwSpecial'))}</span>`:''}</span><b class="num">${esc(gp(x.a))}</b></div>`).join('')}</div>`:`<p class="muted">${esc(t('rwNoLots'))}</p>`}</div>
+    <div class="panel"><h3 class="sec-h">${esc(t('rwLots'))}</h3>${(w.lots||[]).length?`<div class="visit-list">${w.lots.map(x=>`<div><span>${esc(t('rwLotLine',gp(x.a),fmtDate(x.exp)))}${x.src==='special'?` <span class="muted small">· ${esc(x.note||t('rwSpecial'))}</span>`:''}</span><b class="num">${esc(gp(x.a))}</b></div>`).join('')}</div>`:`<p class="muted">${esc(t('rwNoLots'))}</p>`}</div>
     <div class="panel"><h3 class="sec-h">${esc(t('rwHist'))}</h3>${hist.length?`<div class="visit-list">${hist.map(e=>`<div><span>${esc(t('rwK_'+e.k)||e.k)}${lang==='ru'&&e.note&&(e.k==='special'||e.k==='milestone'||e.k==='reverse')?': '+esc(e.note):''}<br><span class="muted small">${fmtDate(e.ts)}</span></span><b class="num ${e.a>0?'pos':e.a<0?'neg':'muted'}">${e.a>0?'+':''}${e.a===0?'—':esc(gp(e.a))}</b></div>`).join('')}</div>`:`<p class="muted">${esc(t('rwHistEmpty'))}</p>`}</div>
     <div class="panel"><h3 class="sec-h">${esc(t('rwCondTitle'))}</h3><div class="rules-sec" style="margin:0"><ul>${[L[0],L[1],L[2],L[3]].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
 }
@@ -1110,6 +1111,9 @@ const BK=()=>cfg.booking||{};
 const freeCancels=i=>+((BK().freeLate||{})[String(i)])||0;
 const SVC=window.GC_SVC||{en:{},et:{}};
 const svcName=n=>((cfg&&cfg.svcNames&&cfg.svcNames[lang]&&cfg.svcNames[lang][n])||(SVC[lang]&&SVC[lang][n])||n);
+const DEFAULT_PRICES={'Тату':{eur:80,from:1},'Макияж + укладка':{eur:65},'Макияж':{eur:50},'Укладка':{eur:15},'Брови':{eur:15,from:1},'Ресницы':{eur:10,from:1},'Комбо':{eur:60}};
+const priceOf=n=>{ const P=(cfg&&cfg.prices)||DEFAULT_PRICES, x=P[n]; return x&&x.eur>0?(x.from?t('priceFrom',eur(x.eur)):eur(x.eur)):''; };
+function priceListHtml(){ const L=(window.GC_PRICES||{})[lang]||(window.GC_PRICES||{}).ru; if(!L) return ''; return `<details class="pricelist"><summary>${esc(t('priceListT'))}</summary>${L.map(s=>`<div class="pl-h">${esc(s[0])}</div>${s[1].map(r=>`<div class="pl-r"><span>${esc(r[0])}</span><b>${esc(r[2]?t('priceFrom',eur(r[1])):eur(r[1]))}</b></div>`).join('')}`).join('')}</details>`; }
 const svcList=()=>(cfg.services&&cfg.services.length)?cfg.services:Object.keys(BK().durations||{});
 const svcMin=n=>+((BK().durations||{})[n])||+BK().defaultMinutes||60;
 const fmtDur=m=>{const h=Math.floor(m/60),r=m%60;return [h?h+' '+t('unitH'):'',r?r+' '+t('unitMin'):''].filter(Boolean).join(' ');};
@@ -1322,7 +1326,7 @@ function bookSheet(){
   if(!bk) return '';
   const back=`<button class="ghost" data-bk="back" style="align-self:flex-start">← ${esc(t('wzBack'))}</button>`;
   const closeB=`<button class="ghost" data-close="1">${esc(t('close'))}</button>`;
-  if(bk.step===1) return shell(`<h3>${esc(t('wzService'))}</h3><div class="svc-list">${svcList().map(n=>`<button class="svc" data-svc="${esc(n)}"><b>${esc(svcName(n))}</b><small>${esc(fmtDur(svcMin(n)))}</small></button>`).join('')}</div>${closeB}`);
+  if(bk.step===1) return shell(`<h3>${esc(t('wzService'))}</h3><div class="svc-list">${svcList().map(n=>`<button class="svc" data-svc="${esc(n)}"><b>${esc(svcName(n))}</b><small>${esc(fmtDur(svcMin(n)))}${priceOf(n)?' · '+esc(priceOf(n)):''}</small></button>`).join('')}</div>${priceListHtml()}${closeB}`);
   if(bk.step===2){
     const slots=bk.slots[slotKey()], [y,m]=bk.month.split('-').map(Number), byDay={};
     (slots||[]).forEach(x=>{ (byDay[x.d]=byDay[x.d]||[]).push(x); });
@@ -1347,7 +1351,7 @@ function bookSheet(){
     const sl=slotOf(); if(!sl) { bk.step=2; return bookSheet(); }
     const mins=svcMin(bk.service), auto=sl.m==='auto';
     return shell(`${back}<h3>${esc(t('wzConfirm'))}</h3>
-      <div class="perks"><div><span>${esc(svcName(bk.service))}</span><b>${esc(fmtDur(mins))}</b></div><div><span>${esc(dayLabel(bk.date))}</span><b>${bk.time}–${addMin(bk.time,mins)}</b></div></div>
+      <div class="perks"><div><span>${esc(svcName(bk.service))}</span><b>${esc(fmtDur(mins))}${priceOf(bk.service)?' · '+esc(priceOf(bk.service)):''}</b></div><div><span>${esc(dayLabel(bk.date))}</span><b>${bk.time}–${addMin(bk.time,mins)}</b></div></div>
       <div class="hint">${esc(auto?t('wzAutoInfo'):t('wzReqInfo'))}</div>
       ${bk.mode==='new'?`<label>${esc(t('wzNote'))}<textarea id="bkNote" maxlength="300" placeholder="${esc(t('wzNotePh'))}">${esc(bk.note)}</textarea></label>`:''}
       <p class="muted small">${esc(t('policy',+BK().cancelHours||24,eur(+BK().lateFee||0)))}${rec.freeLeft>0?' '+esc(t('policyFree',rec.freeLeft)):''}</p>
