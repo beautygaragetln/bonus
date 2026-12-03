@@ -387,7 +387,7 @@ function listView(){
   ${pwReqPanel()}
   <div class="stats panel" style="flex-direction:row">
     <div class="stat"><b>${S.clients.length}</b><span class="muted small">клиентов</span></div>
-    <div class="stat"><b>${eur(total)}</b><span class="muted small">в копилках Rewards</span></div>
+    <div class="stat"><b>${gp(total)}</b><span class="muted small">баллов у клиенток (≈ ${eur(total/RATE())} в купонах)</span></div>
     <div class="stat"><b>${S.clients.filter(c=>c.refBy).length}</b><span class="muted small">по приглашению</span></div>
   </div>
   <div class="panel"><h2>Новая клиентка</h2>
