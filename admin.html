@@ -211,7 +211,7 @@ input,select,textarea{max-width:100%;min-width:0}
 <div class="wrap" id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
-<script src="texts.js?v=20261203"></script>
+<script src="texts.js?v=20261204"></script>
 <script>
 const r2 = n => Math.round(n*100)/100;
 let LOCALE='ru-RU';
@@ -386,7 +386,7 @@ function listView(){
   return `
   ${pwReqPanel()}
   <div class="stats panel" style="flex-direction:row">
-    <div class="stat"><b>${S.clients.length}</b><span class="muted small">клиентов</span></div>
+    <div class="stat"><b>${S.clients.filter(c=>!isGuest(c.id)).length}</b><span class="muted small">клиентов${Object.keys(S.guests||{}).length?` (+ ${Object.keys(S.guests).length} гостей)`:''}</span></div>
     <div class="stat"><b>${gp(total)}</b><span class="muted small">баллов у клиенток (≈ ${eur(total/RATE())} в купонах)</span></div>
     <div class="stat"><b>${S.clients.filter(c=>c.refBy).length}</b><span class="muted small">по приглашению</span></div>
   </div>
@@ -400,7 +400,7 @@ function listView(){
     </form></div>
   <div class="panel">
     <input id="search" type="search" placeholder="Поиск по имени, нику или телефону" value="${esc(search)}">
-    <div>${list.length?list.map(c=>{const gc=gcOf(c);return `<button class="row" data-open="${esc(c.id)}">${lvIcon(gc.level,'sm')}<span class="nm"><b>${esc(c.name)}</b><br><span class="muted small">вход: ${esc(c.login)} · ${esc(gname(gc.level))}</span></span><span class="bal">${gp(effBal(c))}</span></button>`}).join(''):`<p class="muted">${S.clients.length?'Никого не найдено.':'Клиенток пока нет. Добавьте первую выше.'}</p>`}</div>
+    <div>${list.length?list.map(c=>{const gc=gcOf(c);return `<button class="row" data-open="${esc(c.id)}">${lvIcon(gc.level,'sm')}<span class="nm"><b>${esc(c.name)}</b><br><span class="muted small">${isGuest(c.id)?'гость, без регистрации · '+esc(c.phone||''):'вход: '+esc(c.login)+' · '+esc(gname(gc.level))}</span></span><span class="bal">${gp(effBal(c))}</span></button>`}).join(''):`<p class="muted">${S.clients.length?'Никого не найдено.':'Клиенток пока нет. Добавьте первую выше.'}</p>`}</div>
   </div>`;
 }
 function histHtml(c){
@@ -1254,7 +1254,9 @@ function tzOffsetMin(ms){ const p=new Intl.DateTimeFormat('en-US',{timeZone:tzn(
   return (Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000)/60000; }
 function zonedToUtc(d,t){ const [y,m,dd]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number),g=Date.UTC(y,m-1,dd,h,mi); let ms=g-tzOffsetMin(g)*60000; ms=g-tzOffsetMin(ms)*60000; return ms; }
 const pendingCount=()=>S.bookings.filter(b=>b.status==='pending'&&new Date(b.end_at)>new Date()).length;
-const cname=id=>{const c=S.clients.find(x=>x.id===id); return c?`${c.name} (@${c.login})`:'—';};
+const isGuest=id=>!!(S.guests&&Object.prototype.hasOwnProperty.call(S.guests,id));
+const cname=id=>{const c=S.clients.find(x=>x.id===id); return c?(isGuest(id)?`${c.name} (гость)`:`${c.name} (@${c.login})`):'—';};
+const guestInfo=id=>{ if(!isGuest(id)) return ''; const c=S.clients.find(x=>x.id===id)||{}, ig=S.guests[id]; return `<div class="small"><span class="pill dash">Без регистрации</span> ${esc(c.phone||'')} · ${esc(c.email||'')}${ig?` · <a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">@${esc(ig)}</a>`:''}</div>`; };
 const STL={pending:'Ждёт подтверждения',confirmed:'Подтверждена',declined:'Отклонена',cancelled:'Отменена',cancelled_late:'Отменена поздно',done:'Состоялась',no_show:'Не пришла'};
 async function refreshBookings(){
   if(!sb||!S.cfg) return;
@@ -1279,7 +1281,7 @@ function filterChips(){
 function bkCard(b,pend){
   const fee=+b.fee>0;
   return `<div class="bk"><div class="top"><b>${esc(fmtDT(b.start_at))}–${esc(fmtHM(b.end_at))}</b><span class="pill ${b.status==='pending'?'dash':''}">${esc(STL[b.status]||b.status)}${b.auto?' · авто':''}</span></div>
-    <div>${esc(cname(b.client_id))} · ${esc(b.service)} <span class="muted small">· ${esc(bmasters(b).map(mName).join(' + '))}</span></div>${b.note?`<div class="muted small">Комментарий: ${esc(b.note)}</div>`:''}
+    <div>${esc(cname(b.client_id))} · ${esc(b.service)} <span class="muted small">· ${esc(bmasters(b).map(mName).join(' + '))}</span></div>${guestInfo(b.client_id)}${b.note?`<div class="muted small">Комментарий: ${esc(b.note)}</div>`:''}
     ${depRow(b)}
     ${fee?`<div class="neg small">Штраф ${eur(+b.fee)} <button class="ghost" data-bkact="clearfee" data-id="${b.id}">Снять штраф</button></div>`:''}
     ${pend?`<label>Ответ клиентке (необязательно)<input id="dn-${b.id}" autocomplete="off"></label><div class="actions"><button class="primary" data-bkact="confirm" data-id="${b.id}">Подтвердить</button><button data-bkact="decline" data-id="${b.id}">Отклонить</button></div>`
@@ -1297,7 +1299,7 @@ function bookingsView(){
   <div class="panel"><h2>Ближайшие записи</h2>${conf.length?conf.map(b=>bkCard(b)).join(''):'<p class="muted">Подтверждённых записей нет.</p>'}</div>
   <div class="panel"><h2>Записать вручную</h2>
     <form id="manForm" class="grid">
-      <label>Клиентка<select id="mClient">${byName(S.clients).map(c=>`<option value="${esc(c.id)}">${esc(c.name)} (@${esc(c.login)})</option>`).join('')}</select></label>
+      <label>Клиентка<select id="mClient">${byName(S.clients).map(c=>`<option value="${esc(c.id)}">${esc(c.name)} (${isGuest(c.id)?'гость':'@'+esc(c.login)})</option>`).join('')}</select></label>
       <label>Услуга<select id="mSvc">${servicesOf().map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
       <label>Дата<input id="mDate" type="date" value="${today}" required></label>
       <label>Время<input id="mTime" type="time" step="900" value="12:00" required></label>
@@ -1904,6 +1906,7 @@ async function load(){
   if(s.error||c.error){ showMsg('Не удалось загрузить данные','Если вы только что обновили файлы, сначала выполните в Supabase скрипт migration-glam.sql. Иначе проверьте config.js.'); return; }
   const [bk,bl,pr]=await Promise.all([sb.from('bookings').select('*').order('start_at'),sb.from('blocks').select('*').order('start_at'),sb.from('admin_private').select('feed_token,feed_tattoo,feed_beauty').eq('id',1).single()]);
   if(bk.error||bl.error){ showMsg('Не удалось загрузить записи','Сначала выполните в Supabase скрипт migration-booking.sql (SQL Editor), затем обновите страницу.'); return; }
+  S.guests={}; try{ const gq=await sb.from('clients').select('id,insta').eq('is_guest',true); if(!gq.error) (gq.data||[]).forEach(x=>{ S.guests[x.id]=x.insta||''; }); }catch(_){}
   S.bookings=bk.data||[]; S.blocks=bl.data||[]; S.tokens={all:(pr.data&&pr.data.feed_token)||'',tattoo:(pr.data&&pr.data.feed_tattoo)||'',beauty:(pr.data&&pr.data.feed_beauty)||''};
   try{ const ss=await sb.auth.getSession(); const em=String((ss.data&&ss.data.session&&ss.data.session.user&&ss.data.session.user.email)||'').toLowerCase();
     const ad=await sb.from('admins').select('email,master'); S.admins=ad.data||[]; S.me=S.admins.find(a=>String(a.email).toLowerCase()===em)||{email:em,master:null}; }catch(_){}
