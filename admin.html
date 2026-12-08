@@ -1271,7 +1271,7 @@ const needSum=()=>{ const now=Date.now(); return S.bookings.filter(b=>{ const e=
 const badgeCount=()=>pendingCount()+newAuto().length+needSum().length;
 function markAutoSeen(){ seenAuto=Date.now(); lsSet('bgAdminSeenAuto',String(seenAuto)); }
 function needSumPanel(){ const L=needSum(); if(!L.length) return ''; return `<div class="panel"><h2>Ждут суммы <span class="badge">${L.length}</span></h2><p class="muted small">Визит прошёл, но сумма не введена. Введите её здесь, и баллы начислятся.</p>${L.map(b=>`<div class="bk"><div class="top"><span>${esc(fmtDT(b.start_at))} · ${esc(cname(b.client_id))} · ${esc(b.service)}</span><button class="primary" data-vm="${esc(b.id)}">Ввести сумму</button></div></div>`).join('')}</div>`; }
-function autoNewPanel(){ const L=newAuto(); if(!L.length) return ''; return `<div class="panel"><h2>Новые автозаписи <span class="badge">${L.length}</span></h2>${L.map(b=>`<div class="bk"><div class="top"><span>${esc(fmtDT(b.start_at))} · ${esc(cname(b.client_id))} · ${esc(b.service)}</span></div></div>`).join('')}<div class="actions"><button id="autoSeen">Просмотрено</button></div></div>`; }
+function autoNewPanel(){ const L=newAuto(); if(!L.length) return ''; return `<div class="panel"><h2>Новые автозаписи <span class="badge">${L.length}</span></h2>${L.map(b=>`<div class="bk"><div class="top"><span>${esc(fmtDT(b.start_at))} · ${esc(cname(b.client_id))} · ${esc(b.service)}</span></div><div class="muted small">${esc(bkCreated(b))}</div></div>`).join('')}<div class="actions"><button id="autoSeen">Просмотрено</button></div></div>`; }
 function vmCalc(c,amt,useWl,useCp){
   const d=S.rw[c.id], R=RWC(); if(!amt) return 'Введите сумму, чтобы увидеть расчёт.';
   const wl=(d&&d.wl&&useWl&&amt>=d.wl.min)?r2(Math.min(d.wl.eur,amt)):0, cp=d&&d.rw&&d.rw.coupon, ap=(cp&&useCp)?r2(Math.min(cp.a,R.maxPerVisit,amt-wl)):0, paid=r2(amt-wl-ap);
@@ -1356,10 +1356,12 @@ function filterChips(){
   const b=(k,l)=>`<button data-bkf="${k}" class="${f===k?'on':''}">${esc(l)}${mine===k?' (мой)':''}${pc(k)?`<span class="badge">${pc(k)}</span>`:''}</button>`;
   return `<div class="tabs" style="margin-bottom:4px">${b('tattoo',mName('tattoo'))}${b('beauty',mName('beauty'))}${b('all','Общий')}</div>`;
 }
+const SRC_L={client:'клиенткой из аккаунта',guest:'гостем без регистрации',admin:'вручную администратором'};
+const bkCreated=b=>{ if(!b.created_at) return ''; const t=new Date(b.created_at).toLocaleString(LOCALE,{timeZone:tzn(),day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); return `Записана ${t}${b.created_by&&SRC_L[b.created_by]?', '+SRC_L[b.created_by]:''}`; };
 function bkCard(b,pend){
   const fee=+b.fee>0;
   return `<div class="bk"><div class="top"><b>${esc(fmtDT(b.start_at))}–${esc(fmtHM(b.end_at))}</b><span class="pill ${b.status==='pending'?'dash':''}">${esc(STL[b.status]||b.status)}${b.auto?' · авто':''}</span></div>
-    <div>${esc(cname(b.client_id))} · ${esc(b.service)} <span class="muted small">· ${esc(bmasters(b).map(mName).join(' + '))}</span></div>${guestInfo(b.client_id)}${b.note?`<div class="muted small">Комментарий: ${esc(b.note)}</div>`:''}
+    <div>${esc(cname(b.client_id))} · ${esc(b.service)} <span class="muted small">· ${esc(bmasters(b).map(mName).join(' + '))}</span></div>${guestInfo(b.client_id)}<div class="muted small">${esc(bkCreated(b))}</div>${b.note?`<div class="muted small">Комментарий: ${esc(b.note)}</div>`:''}
     ${depRow(b)}
     ${fee?`<div class="neg small">Штраф ${eur(+b.fee)} <button class="ghost" data-bkact="clearfee" data-id="${b.id}">Снять штраф</button></div>`:''}
     ${pend?`<label>Ответ клиентке (необязательно)<input id="dn-${b.id}" autocomplete="off"></label><div class="actions"><button class="primary" data-bkact="confirm" data-id="${b.id}">Подтвердить</button><button data-bkact="decline" data-id="${b.id}">Отклонить</button></div>`
@@ -1392,7 +1394,7 @@ function bookingsView(){
     ${blks.map(b=>`<div class="bk"><div class="top"><span><b>${b.kind==='couch'?'Кушетка':'Выходной'}</b> · ${esc(who(b.master))} · ${esc(fmtDT(b.start_at))} — ${esc(fmtDT(b.end_at))}${b.reason?' · '+esc(b.reason):''}</span><button class="ghost" data-bkact="delblock" data-id="${b.id}">Убрать</button></div></div>`).join('')}
     <p class="muted small">«Занять кушетку» блокирует кушетку для всех услуг, которые её требуют, и делает занятым выбранного мастера. «Выходной» закрывает только мастера.</p></div>
   ${fees.length?`<div class="panel"><h2>Неснятые штрафы</h2>${fees.map(b=>bkCard(b)).join('')}</div>`:''}
-  <div class="panel"><h2>Недавние</h2>${past.length?past.map(b=>`<div class="bk"><div class="top"><span>${esc(fmtDT(b.start_at))} · ${esc(cname(b.client_id))} · ${esc(b.service)}</span><span class="pill">${esc(STL[b.status]||b.status)}</span></div></div>`).join(''):'<p class="muted">Пока пусто.</p>'}</div>`;
+  <div class="panel"><h2>Недавние</h2>${past.length?past.map(b=>`<div class="bk"><div class="top"><span>${esc(fmtDT(b.start_at))} · ${esc(cname(b.client_id))} · ${esc(b.service)}</span><span class="pill">${esc(STL[b.status]||b.status)}</span></div><div class="muted small">${esc(bkCreated(b))}</div></div>`).join(''):'<p class="muted">Пока пусто.</p>'}</div>`;
 }
 async function bkUpdate(id,patch,msg){
   const {error}=await sb.from('bookings').update(patch).eq('id',id); if(error){ toast('Не удалось сохранить: '+error.message); return; }
