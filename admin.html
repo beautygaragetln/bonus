@@ -1916,17 +1916,17 @@ function accessPanel(c){
   return `<div class="panel"><h2>Доступ и запись</h2>
     <p class="muted small">Устройств с уведомлениями: ${S.psubs.filter(x=>x.client_id===c.id).length}${S.psubs.some(x=>x.client_id===c.id)?' <button class="ghost" id="pushTest" style="padding:2px 10px">Тест</button>':''}</p>
     <p class="muted small">Email: ${esc(c.email||'не указан')}${c.email?(c.marketing?' · согласна на рассылки':' · без рассылок'):''} · будущих записей: ${up}</p>
-    ${shownPin&&shownPin.id===c.id?`<div class="hint">${shownPin.temp?'Временный пароль':'PIN'} для ${esc(c.name)}: <b class="mono" style="font-size:18px">${esc(shownPin.pin)}</b><br>${shownPin.temp?'Отправьте клиентке в Instagram-директе: при входе она придумает свой пароль. ':'Передайте клиентке лично. '}После обновления страницы он больше не отображается.</div>`:''}
-    <div class="grid"><label>Свой PIN (4–8 цифр)<input id="pinVal" inputmode="numeric" maxlength="8" autocomplete="off"></label>
-    <div class="actions" style="align-self:end"><button id="pinSet">Задать PIN</button><button id="pinGen">Выдать временный пароль</button></div></div>
+    ${shownPin&&shownPin.id===c.id?`<div class="hint">${shownPin.temp?'Временный пароль':'Пароль'} для ${esc(c.name)}: <b class="mono" style="font-size:18px">${esc(shownPin.pin)}</b><br>${shownPin.temp?'Отправьте клиентке в Instagram-директе: при входе она придумает свой пароль. ':'Передайте клиентке лично. '}После обновления страницы он больше не отображается.</div>`:''}
+    <div class="grid"><label>Свой пароль (от 8 символов, латиница и цифры)<input id="pinVal" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <div class="actions" style="align-self:end"><button id="pinSet">Задать пароль</button><button id="pinGen">Выдать временный пароль</button></div></div>
     <p class="muted small">Если клиентка забыла пароль, нажмите «Выдать временный пароль»: она войдёт с ним и сразу придумает свой. Запросы на сброс приходят наверх списка клиенток.</p></div>`;
 }
 async function setPin(random){
   const c=cur(); if(!c) return; const pin=random?String(Math.floor(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)):($('#pinVal').value.trim());
-  if(!/^\d{4,8}$/.test(pin)){ toast('PIN: от 4 до 8 цифр'); return; }
+  if(!random&&!(pin.length>=8&&pin.length<=40&&/^[\x21-\x7E]+$/.test(pin)&&/[A-Za-z]/.test(pin)&&/\d/.test(pin)&&!/^(.)\1*$/u.test(pin))){ toast('Пароль: от 8 символов, только латиница, цифры и знаки, нужны и буква, и цифра'); return; }
   const {data,error}=await sb.rpc('admin_set_pin',{p_client:c.id,p_pin:pin});
-  if(error||(data&&data.error)){ toast('Не удалось задать PIN'); return; }
-  shownPin={id:c.id,pin}; toast('PIN задан'); render();
+  if(error||(data&&data.error)){ toast('Не удалось задать пароль'); return; }
+  shownPin={id:c.id,pin}; toast('Пароль задан'); render();
 }
 
 /* ---------- данные, резервные копии, GDPR ---------- */
